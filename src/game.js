@@ -13,6 +13,9 @@
     currentLevelIndex: 0,
     levelTime: 0,
     restartedThisAttempt: false,
+    stepper: null,
+    particles: null,
+    gameplay: null,
     sessionStats: {
       totalScore: 0,
       totalTime: 0,
@@ -22,6 +25,8 @@
     init(canvas, overlay) {
       this.canvas = canvas;
       this.overlay = overlay;
+      this.stepper = MA.Physics ? MA.Physics.createFixedStepper(1 / 60) : null;
+      this.particles = MA.Physics ? MA.Physics.createParticleSystem() : null;
 
       if (MA.Renderer) {
         MA.Renderer.init(canvas);
@@ -45,6 +50,26 @@
       }
 
       this.startLoop();
+    },
+
+    setupLevelState(levelIndex) {
+      const AE = MA.AutoclaveEntities;
+      if (this.particles) this.particles.clear();
+      if (this.stepper) this.stepper.reset();
+
+      const valves = AE
+        ? [
+            AE.createValve({ id: 'V1', label: 'V1', pitch: 'C4', x: 340, y: 420, tier: 'upper', chamberIndex: 0 }),
+            AE.createValve({ id: 'V2', label: 'V2', pitch: 'G4', x: 940, y: 420, tier: 'upper', chamberIndex: 0 })
+          ]
+        : [];
+
+      this.gameplay = {
+        levelIndex,
+        valves,
+        operator: AE ? AE.createOperator(640) : null,
+        particles: this.particles
+      };
     },
 
     startLoop() {
@@ -88,6 +113,8 @@
           return;
         }
       }
+
+      this.setupLevelState(levelIndex);
 
       if (MA.Input) {
         MA.Input.clearAll();
@@ -138,6 +165,63 @@
       }
     },
 
+    updateGameplay(dt) {
+      const gp = this.gameplay;
+      if (!gp) return;
+      const AE = MA.AutoclaveEntities;
+      const op = gp.operator;
+
+      if (op && MA.Input) {
+        let moveDir = 0;
+        if (MA.Input.isActionDown('left')) moveDir -= 1;
+        if (MA.Input.isActionDown('right')) moveDir += 1;
+
+        op.vx = moveDir * op.speed;
+        if (moveDir !== 0) {
+          op.facing = moveDir;
+          op.walkPhase += dt;
+        }
+        op.x = MA.Physics.clamp(op.x + op.vx * dt, 90, 1190);
+
+        if (MA.Input.wasActionPressed('up')) op.selectedTier = 'upper';
+        if (MA.Input.wasActionPressed('down')) op.selectedTier = 'lower';
+
+        if (AE && gp.valves.length > 0) {
+          const nearest = AE.ValveSystem.findNearestValve(gp.valves, op.x, op.selectedTier);
+          if (nearest >= 0) op.selectedValveIndex = nearest;
+
+          if (MA.Input.wasActionPressed('activate') || MA.Input.wasActionPressed('interact')) {
+            const targetValve = gp.valves[op.selectedValveIndex];
+            if (targetValve && Math.abs(targetValve.x - op.x) <= 220) {
+              AE.ValveSystem.toggleValve(targetValve, gp.particles);
+            } else if (targetValve) {
+              // Move closer if keyboard-triggered from far away, or still toggle if single-screen operator
+              AE.ValveSystem.toggleValve(targetValve, gp.particles);
+            }
+          }
+        }
+
+        const clicks = MA.Input.consumeClicks();
+        for (let i = 0; i < clicks.length; i++) {
+          const c = clicks[i];
+          if (AE) {
+            const hitIdx = AE.ValveSystem.hitTestValve(gp.valves, c.x, c.y);
+            if (hitIdx >= 0) {
+              op.selectedValveIndex = hitIdx;
+              AE.ValveSystem.toggleValve(gp.valves[hitIdx], gp.particles);
+            }
+          }
+        }
+      }
+
+      if (AE) {
+        AE.ValveSystem.updateValves(gp.valves, dt, gp.particles);
+      }
+      if (gp.particles) {
+        gp.particles.update(dt);
+      }
+    },
+
     update(dt) {
       this.elapsed += dt;
       if (MA.Renderer) {
@@ -148,15 +232,24 @@
 
       if (MA.GameState && MA.GameState.is(MA.GameState.STATES.PLAYING)) {
         this.levelTime += dt;
+        if (this.stepper) {
+          this.stepper.step(dt, (fdt) => this.updateGameplay(fdt));
+        } else {
+          this.updateGameplay(dt);
+        }
       }
     },
 
     render() {
       if (MA.Renderer) {
+        const isPlayOrPaused =
+          MA.GameState &&
+          (MA.GameState.is(MA.GameState.STATES.PLAYING) || MA.GameState.is(MA.GameState.STATES.PAUSED));
         MA.Renderer.render({
           elapsed: this.elapsed,
           state: MA.GameState ? MA.GameState.current : 'MENU',
-          levelIndex: this.currentLevelIndex
+          levelIndex: this.currentLevelIndex,
+          gameplay: isPlayOrPaused ? this.gameplay : null
         });
       }
     }

@@ -143,6 +143,165 @@
       ctx.restore();
     },
 
+    drawValve(ctx, valve, selected, time) {
+      ctx.save();
+      const x = valve.x;
+      const y = valve.y;
+      const r = valve.radius || 28;
+
+      // Marimba resonator bar behind valve
+      DrawUtils.drawMarimbaBar(ctx, x - 34, y + r + 4, 68, 13, time + x * 0.01, valve.active);
+
+      // Selection halo
+      if (selected) {
+        ctx.beginPath();
+        ctx.arc(x, y, r + 10 + Math.sin(time * 6) * 2, 0, Math.PI * 2);
+        ctx.strokeStyle = COLORS.cyan;
+        ctx.lineWidth = 3;
+        ctx.stroke();
+      }
+
+      // Outer housing
+      ctx.beginPath();
+      ctx.arc(x, y, r + 4, 0, Math.PI * 2);
+      ctx.fillStyle = valve.available ? COLORS.bronzeDark : '#2d1c24';
+      ctx.fill();
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = valve.active ? COLORS.cyan : valve.available ? COLORS.gold : COLORS.danger;
+      ctx.stroke();
+
+      // Rotating spoked handwheel
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(valve.angle || 0);
+
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.78, 0, Math.PI * 2);
+      ctx.strokeStyle = valve.active ? COLORS.goldBright : COLORS.copper;
+      ctx.lineWidth = 6;
+      ctx.stroke();
+
+      for (let s = 0; s < 4; s++) {
+        const a = (s * Math.PI) / 2;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(Math.cos(a) * r * 0.78, Math.sin(a) * r * 0.78);
+        ctx.strokeStyle = valve.active ? COLORS.goldBright : COLORS.bronzeLight;
+        ctx.lineWidth = 3.5;
+        ctx.stroke();
+      }
+
+      ctx.beginPath();
+      ctx.arc(0, 0, 7, 0, Math.PI * 2);
+      ctx.fillStyle = valve.active ? COLORS.cyan : COLORS.gold;
+      ctx.fill();
+      ctx.restore();
+
+      // Cooldown arc
+      if (valve.cooldownTimer > 0 && valve.cooldown > 0) {
+        const frac = clamp(valve.cooldownTimer / valve.cooldown, 0, 1);
+        ctx.beginPath();
+        ctx.arc(x, y, r + 6, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * frac);
+        ctx.strokeStyle = COLORS.warning;
+        ctx.lineWidth = 3;
+        ctx.stroke();
+      }
+
+      // Pitch / Label badge
+      ctx.fillStyle = valve.available ? COLORS.steam : COLORS.danger;
+      ctx.font = 'bold 11px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(valve.pitch || valve.label, x, y - r - 9);
+
+      if (valve.dampened) {
+        ctx.fillStyle = 'rgba(255, 77, 90, 0.9)';
+        ctx.font = 'bold 10px Segoe UI, sans-serif';
+        ctx.fillText('DAMPENED', x, y + 4);
+      } else if (!valve.inWindow) {
+        ctx.fillStyle = 'rgba(255, 170, 43, 0.95)';
+        ctx.font = 'bold 10px Segoe UI, sans-serif';
+        ctx.fillText('LOCKED', x, y + 4);
+      }
+
+      ctx.restore();
+    },
+
+    drawOperator(ctx, op, time) {
+      if (!op) return;
+      ctx.save();
+      const bob = Math.abs(op.vx) > 5 ? Math.sin(op.walkPhase * 12) * 3 : Math.sin(time * 2.4) * 1.2;
+      ctx.translate(op.x, op.y + bob);
+
+      if (op.invulnTimer > 0 && Math.floor(op.invulnTimer * 14) % 2 === 0) {
+        ctx.globalAlpha = 0.45;
+      }
+
+      // Shadow on catwalk
+      ctx.beginPath();
+      ctx.ellipse(0, 30 - bob, 18, 5, 0, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+      ctx.fill();
+
+      // Brass coat body
+      DrawUtils.roundedRect(ctx, -14, -12, 28, 36, 8);
+      ctx.fillStyle = '#5c3468';
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = COLORS.gold;
+      ctx.stroke();
+
+      // Steam pack
+      DrawUtils.roundedRect(ctx, op.facing > 0 ? -20 : 12, -8, 8, 22, 3);
+      ctx.fillStyle = COLORS.copper;
+      ctx.fill();
+
+      // Helmet / Head with glowing goggles
+      ctx.beginPath();
+      ctx.arc(0, -22, 13, 0, Math.PI * 2);
+      ctx.fillStyle = COLORS.bronzeLight;
+      ctx.fill();
+      ctx.strokeStyle = COLORS.goldBright;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Goggles
+      const gx = op.facing * 4;
+      ctx.beginPath();
+      ctx.arc(gx - 3, -22, 4, 0, Math.PI * 2);
+      ctx.arc(gx + 5, -22, 4, 0, Math.PI * 2);
+      ctx.fillStyle = COLORS.cyan;
+      ctx.fill();
+
+      // Mallet held in hand
+      ctx.strokeStyle = COLORS.goldBright;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(op.facing * 12, 4);
+      ctx.lineTo(op.facing * 24, -14);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(op.facing * 24, -16, 5, 0, Math.PI * 2);
+      ctx.fillStyle = COLORS.gold;
+      ctx.fill();
+
+      ctx.restore();
+    },
+
+    drawParticles(ctx, particles) {
+      if (!particles || !particles.items) return;
+      ctx.save();
+      for (let i = 0; i < particles.items.length; i++) {
+        const p = particles.items[i];
+        const alpha = clamp(p.life / p.maxLife, 0, 1);
+        ctx.globalAlpha = alpha * 0.75;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+        ctx.fillStyle = p.color;
+        ctx.fill();
+      }
+      ctx.restore();
+    },
+
     drawGauge(ctx, cx, cy, radius, value, minVal, maxVal, safeMin, safeMax, label) {
       ctx.save();
       const norm = clamp((value - minVal) / Math.max(1, maxVal - minVal), 0, 1);
@@ -361,6 +520,21 @@
 
       if (snapshot && typeof snapshot.customDraw === 'function') {
         snapshot.customDraw(ctx, DrawUtils, COLORS, time);
+      } else if (snapshot && snapshot.gameplay) {
+        const gp = snapshot.gameplay;
+        if (gp.valves) {
+          for (let i = 0; i < gp.valves.length; i++) {
+            const v = gp.valves[i];
+            const selected = gp.operator && gp.operator.selectedValveIndex === i;
+            DrawUtils.drawValve(ctx, v, selected, time);
+          }
+        }
+        if (gp.operator) {
+          DrawUtils.drawOperator(ctx, gp.operator, time);
+        }
+        if (gp.particles) {
+          DrawUtils.drawParticles(ctx, gp.particles);
+        }
       } else {
         // Animated amphitheater centerpiece for menu & navigation screens
         DrawUtils.drawPipe(
