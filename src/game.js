@@ -263,6 +263,17 @@
           MA.PressureSystem.updateChamber(gp.chambers[i], gp.valves, dt, this.levelTime, gp.particles);
         }
       }
+      if (MA.TemperatureSystem && gp.chambers) {
+        for (let i = 0; i < gp.chambers.length; i++) {
+          MA.TemperatureSystem.updateChamber(gp.chambers[i], gp.valves, dt);
+        }
+      }
+      if (MA.SterilizationSystem && gp.chambers) {
+        MA.SterilizationSystem.updateSequentialLocks(gp.chambers, gp.sequentialMode);
+        for (let i = 0; i < gp.chambers.length; i++) {
+          MA.SterilizationSystem.updateChamber(gp.chambers[i], dt, gp.particles);
+        }
+      }
       if (gp.particles) {
         gp.particles.update(dt);
       }
