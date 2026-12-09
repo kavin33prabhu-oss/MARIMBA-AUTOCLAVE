@@ -1,0 +1,389 @@
+(function (global) {
+  'use strict';
+
+  const MA = (global.MA = global.MA || {});
+
+  const LOGICAL_W = 1280;
+  const LOGICAL_H = 720;
+
+  const COLORS = {
+    bgDeep: '#12091c',
+    bgPurple: '#241438',
+    bgMid: '#311a47',
+    bronzeDark: '#3f2416',
+    bronze: '#7c4b29',
+    bronzeLight: '#ab6c3b',
+    copper: '#c87542',
+    gold: '#f0b94a',
+    goldBright: '#ffe08a',
+    steelDark: '#38434f',
+    steel: '#6b7b8c',
+    steelLight: '#9fb0c2',
+    steam: '#f2f6fa',
+    cyan: '#42e8f5',
+    cyanSoft: 'rgba(66, 232, 245, 0.25)',
+    danger: '#ff4d5a',
+    warning: '#ffaa2b',
+    success: '#45e08a'
+  };
+
+  function clamp(v, min, max) {
+    return Math.max(min, Math.min(max, v));
+  }
+
+  function lerp(a, b, t) {
+    return a + (b - a) * t;
+  }
+
+  const DrawUtils = {
+    roundedRect(ctx, x, y, w, h, r) {
+      const radius = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.lineTo(x + w - radius, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
+      ctx.lineTo(x + w, y + h - radius);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+      ctx.lineTo(x + radius, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
+      ctx.lineTo(x, y + radius);
+      ctx.quadraticCurveTo(x, y, x + radius, y);
+      ctx.closePath();
+    },
+
+    drawRivets(ctx, x, y, w, h, inset = 8) {
+      const pts = [
+        [x + inset, y + inset],
+        [x + w - inset, y + inset],
+        [x + inset, y + h - inset],
+        [x + w - inset, y + h - inset]
+      ];
+      for (let i = 0; i < pts.length; i++) {
+        ctx.beginPath();
+        ctx.arc(pts[i][0], pts[i][1], 2.5, 0, Math.PI * 2);
+        ctx.fillStyle = COLORS.gold;
+        ctx.fill();
+        ctx.strokeStyle = COLORS.bronzeDark;
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+    },
+
+    drawPipe(ctx, points, width = 14, color = COLORS.copper, flowPhase = 0) {
+      if (!points || points.length < 2) return;
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      // Outer shadow/casing
+      ctx.beginPath();
+      ctx.moveTo(points[0].x, points[0].y);
+      for (let i = 1; i < points.length; i++) {
+        ctx.lineTo(points[i].x, points[i].y);
+      }
+      ctx.strokeStyle = COLORS.bronzeDark;
+      ctx.lineWidth = width + 4;
+      ctx.stroke();
+
+      // Main metallic pipe
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.stroke();
+
+      // Highlight strip
+      ctx.strokeStyle = 'rgba(255, 232, 180, 0.28)';
+      ctx.lineWidth = Math.max(2, width * 0.28);
+      ctx.stroke();
+
+      // Animated steam pulse inside pipe if flowPhase > 0
+      if (flowPhase > 0) {
+        ctx.setLineDash([10, 18]);
+        ctx.lineDashOffset = -flowPhase * 45;
+        ctx.strokeStyle = 'rgba(66, 232, 245, 0.45)';
+        ctx.lineWidth = Math.max(2, width * 0.35);
+        ctx.stroke();
+      }
+
+      // Joint collars
+      for (let i = 1; i < points.length - 1; i++) {
+        ctx.beginPath();
+        ctx.arc(points[i].x, points[i].y, width * 0.65, 0, Math.PI * 2);
+        ctx.fillStyle = COLORS.gold;
+        ctx.fill();
+        ctx.strokeStyle = COLORS.bronzeDark;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+      ctx.restore();
+    },
+
+    drawMarimbaBar(ctx, x, y, w, h, vibration = 0, active = false) {
+      ctx.save();
+      const offsetY = Math.sin(vibration * 38) * (active ? 3.5 : 0.8);
+      ctx.translate(x + w / 2, y + h / 2 + offsetY);
+
+      const grad = ctx.createLinearGradient(-w / 2, -h / 2, w / 2, h / 2);
+      grad.addColorStop(0, active ? '#b46b38' : '#733e22');
+      grad.addColorStop(0.5, active ? '#d88a4a' : '#96542f');
+      grad.addColorStop(1, active ? '#8d4c26' : '#532a16');
+
+      DrawUtils.roundedRect(ctx, -w / 2, -h / 2, w, h, 6);
+      ctx.fillStyle = grad;
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = active ? COLORS.goldBright : COLORS.gold;
+      ctx.stroke();
+
+      // Resonator pins
+      ctx.fillStyle = COLORS.gold;
+      ctx.beginPath();
+      ctx.arc(-w * 0.32, 0, 2.5, 0, Math.PI * 2);
+      ctx.arc(w * 0.32, 0, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    },
+
+    drawGauge(ctx, cx, cy, radius, value, minVal, maxVal, safeMin, safeMax, label) {
+      ctx.save();
+      const norm = clamp((value - minVal) / Math.max(1, maxVal - minVal), 0, 1);
+      const safeStartNorm = clamp((safeMin - minVal) / Math.max(1, maxVal - minVal), 0, 1);
+      const safeEndNorm = clamp((safeMax - minVal) / Math.max(1, maxVal - minVal), 0, 1);
+      const startAng = Math.PI * 0.78;
+      const sweep = Math.PI * 1.44;
+
+      // Brass dial housing
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius + 5, 0, Math.PI * 2);
+      ctx.fillStyle = COLORS.bronzeDark;
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = COLORS.gold;
+      ctx.stroke();
+
+      // Dial face
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+      ctx.fillStyle = '#171123';
+      ctx.fill();
+
+      // Danger low / safe / danger high arcs
+      ctx.lineWidth = Math.max(4, radius * 0.18);
+      ctx.lineCap = 'butt';
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius * 0.78, startAng, startAng + sweep * safeStartNorm);
+      ctx.strokeStyle = 'rgba(255, 170, 43, 0.5)';
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius * 0.78, startAng + sweep * safeStartNorm, startAng + sweep * safeEndNorm);
+      ctx.strokeStyle = 'rgba(69, 224, 138, 0.85)';
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius * 0.78, startAng + sweep * safeEndNorm, startAng + sweep);
+      ctx.strokeStyle = 'rgba(255, 77, 90, 0.85)';
+      ctx.stroke();
+
+      // Needle
+      const needleAng = startAng + sweep * norm;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(cx + Math.cos(needleAng) * (radius * 0.72), cy + Math.sin(needleAng) * (radius * 0.72));
+      ctx.strokeStyle = COLORS.steam;
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, 4, 0, Math.PI * 2);
+      ctx.fillStyle = COLORS.gold;
+      ctx.fill();
+
+      if (label) {
+        ctx.fillStyle = COLORS.goldBright;
+        ctx.font = 'bold 11px Consolas, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(label, cx, cy + radius * 0.56);
+      }
+      ctx.restore();
+    }
+  };
+
+  const Renderer = {
+    canvas: null,
+    ctx: null,
+    dpr: 1,
+    scaleX: 1,
+    scaleY: 1,
+    ambientMotes: [],
+
+    init(canvas) {
+      this.canvas = canvas;
+      this.ctx = canvas.getContext('2d');
+      this.initAmbientMotes();
+      this.resize();
+      global.addEventListener('resize', () => this.resize());
+    },
+
+    initAmbientMotes() {
+      this.ambientMotes = [];
+      for (let i = 0; i < 36; i++) {
+        this.ambientMotes.push({
+          x: Math.random() * LOGICAL_W,
+          y: Math.random() * LOGICAL_H,
+          r: 1.2 + Math.random() * 2.4,
+          vx: (Math.random() - 0.5) * 14,
+          vy: -8 - Math.random() * 18,
+          alpha: 0.15 + Math.random() * 0.35
+        });
+      }
+    },
+
+    resize() {
+      if (!this.canvas) return;
+      const rect = this.canvas.getBoundingClientRect();
+      const dpr = Math.min(global.devicePixelRatio || 1, 2);
+      this.dpr = dpr;
+      const w = Math.max(320, Math.floor(rect.width * dpr));
+      const h = Math.max(180, Math.floor(rect.height * dpr));
+      if (this.canvas.width !== w || this.canvas.height !== h) {
+        this.canvas.width = w;
+        this.canvas.height = h;
+      }
+      this.scaleX = w / LOGICAL_W;
+      this.scaleY = h / LOGICAL_H;
+    },
+
+    screenToLogical(clientX, clientY) {
+      if (!this.canvas) return { x: 0, y: 0 };
+      const rect = this.canvas.getBoundingClientRect();
+      const x = ((clientX - rect.left) / Math.max(1, rect.width)) * LOGICAL_W;
+      const y = ((clientY - rect.top) / Math.max(1, rect.height)) * LOGICAL_H;
+      return { x: clamp(x, 0, LOGICAL_W), y: clamp(y, 0, LOGICAL_H) };
+    },
+
+    updateAmbient(dt) {
+      for (let i = 0; i < this.ambientMotes.length; i++) {
+        const m = this.ambientMotes[i];
+        m.x += m.vx * dt;
+        m.y += m.vy * dt;
+        if (m.y < -10) {
+          m.y = LOGICAL_H + 10;
+          m.x = Math.random() * LOGICAL_W;
+        }
+        if (m.x < -10) m.x = LOGICAL_W + 10;
+        if (m.x > LOGICAL_W + 10) m.x = -10;
+      }
+    },
+
+    drawAmphitheaterBackground(ctx, time, theme = {}) {
+      const topColor = theme.bgTop || '#12081c';
+      const midColor = theme.bgMid || '#28153c';
+      const floorColor = theme.bgFloor || '#1a0f24';
+
+      const sky = ctx.createLinearGradient(0, 0, 0, LOGICAL_H);
+      sky.addColorStop(0, topColor);
+      sky.addColorStop(0.65, midColor);
+      sky.addColorStop(1, floorColor);
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+
+      // Radial stage glow
+      const glow = ctx.createRadialGradient(LOGICAL_W * 0.5, 260, 40, LOGICAL_W * 0.5, 290, 600);
+      glow.addColorStop(0, theme.stageGlow || 'rgba(240, 185, 74, 0.14)');
+      glow.addColorStop(0.55, 'rgba(66, 232, 245, 0.05)');
+      glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+
+      // Amphitheater acoustic arches
+      ctx.save();
+      for (let i = 0; i < 4; i++) {
+        const inset = i * 85;
+        ctx.beginPath();
+        ctx.arc(LOGICAL_W / 2, 620, 560 - inset, Math.PI, 0, false);
+        ctx.strokeStyle = i % 2 === 0 ? 'rgba(200, 117, 66, 0.16)' : 'rgba(240, 185, 74, 0.11)';
+        ctx.lineWidth = 10 - i * 1.5;
+        ctx.stroke();
+      }
+
+      // Decorative vertical organ/resonator pipes in backdrop
+      const pipeCount = 18;
+      for (let i = 0; i < pipeCount; i++) {
+        const px = 90 + i * 64;
+        const distCenter = Math.abs(i - (pipeCount - 1) / 2);
+        const ph = 240 - distCenter * 15;
+        const py = 120 + distCenter * 7;
+        ctx.fillStyle = 'rgba(75, 46, 30, 0.35)';
+        ctx.fillRect(px, py, 22, ph);
+        ctx.strokeStyle = 'rgba(240, 185, 74, 0.15)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(px, py, 22, ph);
+      }
+
+      // Upper decorative marimba arc
+      for (let i = 0; i < 13; i++) {
+        const bx = 190 + i * 72;
+        const bw = 54;
+        const bh = 16 + Math.abs(6 - i) * 2.5;
+        const by = 82 + Math.sin(i * 0.45) * 10;
+        DrawUtils.drawMarimbaBar(ctx, bx, by, bw, bh, time * 0.5 + i, false);
+      }
+
+      // Stage floor & brass catwalk
+      ctx.fillStyle = '#24152e';
+      ctx.fillRect(0, 595, LOGICAL_W, 125);
+      ctx.fillStyle = COLORS.bronzeDark;
+      ctx.fillRect(0, 588, LOGICAL_W, 14);
+      ctx.fillStyle = COLORS.gold;
+      ctx.fillRect(0, 588, LOGICAL_W, 3);
+
+      // Ambient motes
+      for (let i = 0; i < this.ambientMotes.length; i++) {
+        const m = this.ambientMotes[i];
+        ctx.beginPath();
+        ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+        ctx.fillStyle = i % 3 === 0 ? `rgba(66, 232, 245, ${m.alpha})` : `rgba(240, 185, 74, ${m.alpha})`;
+        ctx.fill();
+      }
+      ctx.restore();
+    },
+
+    render(snapshot) {
+      if (!this.ctx || !this.canvas) return;
+      const ctx = this.ctx;
+      ctx.save();
+      ctx.setTransform(this.scaleX, 0, 0, this.scaleY, 0, 0);
+
+      const time = snapshot ? snapshot.elapsed || 0 : 0;
+      const theme = snapshot && snapshot.levelTheme ? snapshot.levelTheme : {};
+      this.drawAmphitheaterBackground(ctx, time, theme);
+
+      if (snapshot && typeof snapshot.customDraw === 'function') {
+        snapshot.customDraw(ctx, DrawUtils, COLORS, time);
+      } else {
+        // Foundation stage centerpiece preview
+        DrawUtils.drawPipe(
+          ctx,
+          [
+            { x: 240, y: 588 },
+            { x: 240, y: 360 },
+            { x: 640, y: 360 },
+            { x: 1040, y: 360 },
+            { x: 1040, y: 588 }
+          ],
+          16,
+          COLORS.copper,
+          time
+        );
+        DrawUtils.drawGauge(ctx, 640, 360, 48, 52 + Math.sin(time * 2) * 14, 0, 100, 35, 75, 'STEAM');
+      }
+
+      ctx.restore();
+    }
+  };
+
+  MA.COLORS = COLORS;
+  MA.DrawUtils = DrawUtils;
+  MA.Renderer = Renderer;
+})(window);
