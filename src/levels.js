@@ -649,6 +649,136 @@
           { x: 1000, y: 255, width: 230, chamberIndex: 1, period: 8.5, phase: 4.2, biasAmount: 6.5 }
         ]
       };
+    } else if (idx === 8) {
+      // LEVEL 9: The Perfect Resonance — 4 interconnected autoclave nodes, multiple pressure zones, acoustic dampeners, crystal, time limit
+      config.timeTarget = 110;
+      config.timeLimit = 150;
+      config.hasCrystal = true;
+      config.theme = {
+        bgTop: '#110b22',
+        bgMid: '#241846',
+        bgFloor: '#140c24',
+        stageGlow: 'rgba(66, 232, 245, 0.22)'
+      };
+      config.objectiveText =
+        'The Perfect Resonance: Stabilize all 4 autoclave nodes within 150s while guarding the crystal and dodging off-beat dampeners!';
+      config.chambers = [
+        AE.createChamber({
+          index: 0,
+          id: 'Q1',
+          name: 'Resonance Node I',
+          x: 185,
+          y: 285,
+          width: 165,
+          height: 155,
+          initialPressure: 34,
+          safeMin: 38,
+          safeMax: 74,
+          naturalDecayRate: 4.2,
+          initialTemp: 88,
+          targetTemp: 116,
+          requiredCycles: 1,
+          cycleDuration: 6.8
+        }),
+        AE.createChamber({
+          index: 1,
+          id: 'Q2',
+          name: 'Resonance Node II',
+          x: 475,
+          y: 285,
+          width: 165,
+          height: 155,
+          initialPressure: 36,
+          safeMin: 40,
+          safeMax: 76,
+          naturalDecayRate: 4.4,
+          initialTemp: 88,
+          targetTemp: 118,
+          requiredCycles: 1,
+          cycleDuration: 6.8
+        }),
+        AE.createChamber({
+          index: 2,
+          id: 'Q3',
+          name: 'Resonance Node III',
+          x: 805,
+          y: 285,
+          width: 165,
+          height: 155,
+          initialPressure: 36,
+          safeMin: 40,
+          safeMax: 76,
+          naturalDecayRate: 4.4,
+          initialTemp: 88,
+          targetTemp: 118,
+          requiredCycles: 1,
+          cycleDuration: 6.8
+        }),
+        AE.createChamber({
+          index: 3,
+          id: 'Q4',
+          name: 'Resonance Node IV',
+          x: 1095,
+          y: 285,
+          width: 165,
+          height: 155,
+          initialPressure: 34,
+          safeMin: 38,
+          safeMax: 74,
+          naturalDecayRate: 4.2,
+          initialTemp: 88,
+          targetTemp: 116,
+          requiredCycles: 1,
+          cycleDuration: 6.8
+        })
+      ];
+      config.valves = [
+        AE.createValve({ id: 'V1', pitch: 'C4', x: 185, y: 425, tier: 'upper', chamberIndex: 0, pressureContribution: 14, heatContribution: 16 }),
+        AE.createValve({ id: 'V2', pitch: 'E4', x: 475, y: 425, tier: 'upper', chamberIndex: 1, pressureContribution: 14, heatContribution: 16 }),
+        AE.createValve({ id: 'V3', pitch: 'G4', x: 805, y: 425, tier: 'upper', chamberIndex: 2, pressureContribution: 14, heatContribution: 16 }),
+        AE.createValve({ id: 'V4', pitch: 'B4', x: 1095, y: 425, tier: 'upper', chamberIndex: 3, pressureContribution: 14, heatContribution: 16 }),
+        AE.createValve({ id: 'V5', pitch: 'D4', x: 330, y: 485, tier: 'lower', chamberIndex: 1, pressureContribution: 8, heatContribution: 10 }),
+        AE.createValve({ id: 'V6', pitch: 'A4', x: 950, y: 485, tier: 'lower', chamberIndex: 2, pressureContribution: 8, heatContribution: 10 })
+      ];
+      config.pipes = [
+        { points: [{ x: 185, y: 425 }, { x: 185, y: 365 }], valveIndex: 0 },
+        { points: [{ x: 475, y: 425 }, { x: 475, y: 365 }], valveIndex: 1 },
+        { points: [{ x: 805, y: 425 }, { x: 805, y: 365 }], valveIndex: 2 },
+        { points: [{ x: 1095, y: 425 }, { x: 1095, y: 365 }], valveIndex: 3 },
+        { points: [{ x: 268, y: 285 }, { x: 392, y: 285 }], valveIndex: 0 },
+        { points: [{ x: 558, y: 285 }, { x: 722, y: 285 }], valveIndex: 1 },
+        { points: [{ x: 888, y: 285 }, { x: 1012, y: 285 }], valveIndex: 2 }
+      ];
+      config.sharedManifoldConfig = {
+        initialReserve: 100,
+        regenRate: 16,
+        drainPerActiveValve: 3.4,
+        crossFlowRate: 0.12,
+        links: [
+          [0, 1],
+          [1, 2],
+          [2, 3]
+        ]
+      };
+      config.crystalConfig = {
+        cx: 640,
+        cy: 152,
+        beamWidth: 285,
+        steamTorque: 0.34,
+        driftAmp: 0.14
+      };
+      config.dampenerConfig = {
+        nodes: [
+          { id: 'D1', x: 330, y: 545, targetValves: [0, 2], interval: 7.4, warnDuration: 1.5, activeDuration: 2.0, phaseOffset: 0.8 },
+          { id: 'D2', x: 950, y: 545, targetValves: [1, 3], interval: 7.4, warnDuration: 1.5, activeDuration: 2.0, phaseOffset: 4.5 }
+        ]
+      };
+      config.obstacleConfig = {
+        pressureZones: [
+          { x: 185, y: 285, width: 195, chamberIndex: 0, period: 9.0, phase: 0, biasAmount: 5.5 },
+          { x: 1095, y: 285, width: 195, chamberIndex: 3, period: 9.0, phase: 4.5, biasAmount: 5.5 }
+        ]
+      };
     }
 
     return config;
