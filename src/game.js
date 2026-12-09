@@ -37,11 +37,24 @@
       if (MA.Progression && typeof MA.Progression.load === 'function') {
         MA.Progression.load();
       }
+      if (MA.Audio && typeof MA.Audio.init === 'function') {
+        MA.Audio.init(MA.Progression ? MA.Progression.getSettings() : null);
+      }
       if (MA.UI && typeof MA.UI.init === 'function') {
         MA.UI.init(overlay, this);
       }
       if (MA.GameState) {
         MA.GameState.onChange((next, prev, payload) => {
+          if (MA.Audio && typeof MA.Audio.setMusicMode === 'function') {
+            const S = MA.GameState.STATES;
+            if (next === S.PLAYING) {
+              MA.Audio.setMusicMode('ambience');
+            } else if (next === S.PAUSED) {
+              MA.Audio.setMusicMode('none');
+            } else {
+              MA.Audio.setMusicMode('menu');
+            }
+          }
           if (MA.UI && typeof MA.UI.onStateChange === 'function') {
             MA.UI.onStateChange(next, prev, payload);
           }
@@ -379,7 +392,11 @@
 
       if (MA.UI && typeof MA.UI.updateHud === 'function') {
         const curScore = gp.scoring ? gp.scoring.score : 0;
-        MA.UI.updateHud(curScore, this.levelTime, gp.timeLimit, warningText);
+        const activeChamber =
+          gp.operator && gp.chambers && gp.chambers[gp.operator.selectedChamberIndex]
+            ? gp.chambers[gp.operator.selectedChamberIndex].id
+            : '--';
+        MA.UI.updateHud(curScore, this.levelTime, gp.timeLimit, warningText, activeChamber);
       }
     },
 

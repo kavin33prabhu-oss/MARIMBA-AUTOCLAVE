@@ -410,7 +410,7 @@
 
       const left = document.createElement('div');
       left.className = 'ma-hud-group';
-      left.innerHTML = `<span class="ma-hud-pill">LVL ${meta.number}: ${meta.name}</span><span id="hud-score" class="ma-hud-pill">SCORE: 0</span><span id="hud-timer" class="ma-hud-pill">TIME: 00:00</span><span id="hud-warning" class="ma-hud-pill ma-hud-warn" style="display:none"></span>`;
+      left.innerHTML = `<span class="ma-hud-pill">LVL ${meta.number}: ${meta.name}</span><span id="hud-chamber" class="ma-hud-pill">NODE: --</span><span id="hud-score" class="ma-hud-pill">SCORE: 0</span><span id="hud-timer" class="ma-hud-pill">TIME: 00:00</span><span id="hud-warning" class="ma-hud-pill ma-hud-warn" style="display:none"></span>`;
 
       const right = document.createElement('div');
       right.className = 'ma-hud-group';
@@ -544,7 +544,11 @@
       return wrap;
     },
 
-    updateHud(score, timeSeconds, timeLimit, warningText) {
+    updateHud(score, timeSeconds, timeLimit, warningText, activeChamberLabel) {
+      const chamberEl = document.getElementById('hud-chamber');
+      if (chamberEl && activeChamberLabel) {
+        chamberEl.textContent = `NODE: ${activeChamberLabel}`;
+      }
       const scoreEl = document.getElementById('hud-score');
       if (scoreEl) {
         scoreEl.textContent = `SCORE: ${score}`;
