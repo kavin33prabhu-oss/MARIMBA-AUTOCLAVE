@@ -14,7 +14,7 @@
       baseY: config.y,
       radius: config.radius || 28,
       chamberIndex: config.chamberIndex || 0,
-      tier: config.tier || 'upper', // 'upper' | 'lower'
+      tier: config.tier || 'upper',
       pressureContribution: config.pressureContribution != null ? config.pressureContribution : 14,
       heatContribution: config.heatContribution != null ? config.heatContribution : 11,
       cooldown: config.cooldown != null ? config.cooldown : 0.45,
@@ -26,6 +26,54 @@
       angle: 0,
       pulse: 0,
       orderIndex: config.orderIndex != null ? config.orderIndex : null
+    };
+  }
+
+  function createChamber(config) {
+    return {
+      index: config.index || 0,
+      id: config.id || `C${(config.index || 0) + 1}`,
+      name: config.name || `Chamber ${(config.index || 0) + 1}`,
+      x: config.x,
+      y: config.y,
+      width: config.width || 190,
+      height: config.height || 170,
+      pressure: config.initialPressure != null ? config.initialPressure : 28,
+      safeMin: config.safeMin != null ? config.safeMin : 40,
+      safeMax: config.safeMax != null ? config.safeMax : 74,
+      criticalHigh: config.criticalHigh != null ? config.criticalHigh : 88,
+      maxLimit: config.maxLimit != null ? config.maxLimit : 100,
+      naturalDecayRate: config.naturalDecayRate != null ? config.naturalDecayRate : 5.2,
+      releaseRate: config.releaseRate != null ? config.releaseRate : 26,
+      autoReleaseThreshold: config.autoReleaseThreshold || null,
+      pulseAmplitude: config.pulseAmplitude || 0,
+      pulseFrequency: config.pulseFrequency || 1.2,
+      envPressureBias: 0,
+      ventTimer: 0,
+      releaseCooldown: 0,
+      criticalTimer: 0,
+      criticalGraceSeconds: config.criticalGraceSeconds != null ? config.criticalGraceSeconds : 4.0,
+      warningSoundCooldown: 0,
+      pressureInSafe: false,
+      pressureWarning: null,
+      // Temperature properties (used by TemperatureSystem)
+      temperature: config.initialTemp != null ? config.initialTemp : 70,
+      targetTemp: config.targetTemp != null ? config.targetTemp : 121,
+      maxSafeTemp: config.maxSafeTemp != null ? config.maxSafeTemp : 145,
+      criticalTemp: config.criticalTemp != null ? config.criticalTemp : 158,
+      heatingRate: config.heatingRate != null ? config.heatingRate : 14,
+      coolingRate: config.coolingRate != null ? config.coolingRate : 5.5,
+      tempWarning: false,
+      overheatTimer: 0,
+      overheatGraceSeconds: config.overheatGraceSeconds != null ? config.overheatGraceSeconds : 4.0,
+      // Sterilization properties (used by SterilizationSystem)
+      requiredCycles: config.requiredCycles != null ? config.requiredCycles : 1,
+      completedCycles: 0,
+      sterilizationProgress: 0,
+      cycleDuration: config.cycleDuration != null ? config.cycleDuration : 7.5,
+      sterilized: false,
+      lockedUntilOrder: Boolean(config.lockedUntilOrder),
+      perfectPressureTimer: 0
     };
   }
 
@@ -112,6 +160,56 @@
     }
   };
 
+  const ChamberSystem = {
+    updateCooldowns(chambers, dt) {
+      for (let i = 0; i < chambers.length; i++) {
+        if (chambers[i].releaseCooldown > 0) {
+          chambers[i].releaseCooldown = Math.max(0, chambers[i].releaseCooldown - dt);
+        }
+      }
+    },
+
+    hitTestChamber(chambers, px, py) {
+      for (let i = 0; i < chambers.length; i++) {
+        const c = chambers[i];
+        if (
+          px >= c.x - c.width / 2 &&
+          px <= c.x + c.width / 2 &&
+          py >= c.y - c.height / 2 - 26 &&
+          py <= c.y + c.height / 2
+        ) {
+          return i;
+        }
+      }
+      return -1;
+    },
+
+    hitTestVentButton(chambers, px, py) {
+      for (let i = 0; i < chambers.length; i++) {
+        const c = chambers[i];
+        const vx = c.x;
+        const vy = c.y - c.height / 2 - 14;
+        if (Math.abs(px - vx) <= 44 && Math.abs(py - vy) <= 16) {
+          return i;
+        }
+      }
+      return -1;
+    },
+
+    findNearestChamber(chambers, x) {
+      let best = 0;
+      let bestDist = Infinity;
+      for (let i = 0; i < chambers.length; i++) {
+        const d = Math.abs(chambers[i].x - x);
+        if (d < bestDist) {
+          bestDist = d;
+          best = i;
+        }
+      }
+      return best;
+    }
+  };
+
   function createOperator(startX = 640) {
     return {
       x: startX,
@@ -133,7 +231,9 @@
 
   MA.AutoclaveEntities = {
     createValve,
+    createChamber,
     createOperator,
-    ValveSystem
+    ValveSystem,
+    ChamberSystem
   };
 })(window);

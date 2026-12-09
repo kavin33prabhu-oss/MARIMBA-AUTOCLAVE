@@ -143,6 +143,125 @@
       ctx.restore();
     },
 
+    drawChamber(ctx, chamber, selected, time) {
+      const x = chamber.x - chamber.width / 2;
+      const y = chamber.y - chamber.height / 2;
+      const w = chamber.width;
+      const h = chamber.height;
+      ctx.save();
+
+      // Steam release vent cap at top
+      const ventX = chamber.x;
+      const ventY = y - 14;
+      DrawUtils.roundedRect(ctx, ventX - 40, ventY - 12, 80, 22, 6);
+      ctx.fillStyle = chamber.ventTimer > 0 ? COLORS.cyan : '#3a2439';
+      ctx.fill();
+      ctx.lineWidth = 1.8;
+      ctx.strokeStyle = COLORS.gold;
+      ctx.stroke();
+      ctx.fillStyle = chamber.ventTimer > 0 ? '#0d1b22' : COLORS.goldBright;
+      ctx.font = 'bold 10px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('VENT [Q]', ventX, ventY + 3);
+
+      // Selected chamber glow
+      if (selected) {
+        DrawUtils.roundedRect(ctx, x - 6, y - 6, w + 12, h + 12, 16);
+        ctx.strokeStyle = COLORS.cyan;
+        ctx.lineWidth = 3;
+        ctx.stroke();
+      }
+
+      // Main autoclave body
+      const bodyGrad = ctx.createLinearGradient(x, y, x, y + h);
+      bodyGrad.addColorStop(0, '#4f3548');
+      bodyGrad.addColorStop(0.5, '#342236');
+      bodyGrad.addColorStop(1, '#231626');
+      DrawUtils.roundedRect(ctx, x, y, w, h, 14);
+      ctx.fillStyle = bodyGrad;
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = chamber.criticalTimer > 0.2 || chamber.overheatTimer > 0.2
+        ? COLORS.danger
+        : chamber.sterilized
+        ? COLORS.success
+        : COLORS.bronzeLight;
+      ctx.stroke();
+
+      DrawUtils.drawRivets(ctx, x, y, w, h, 10);
+
+      // Pressure gauge on left half
+      DrawUtils.drawGauge(
+        ctx,
+        chamber.x - w * 0.22,
+        chamber.y - 16,
+        34,
+        chamber.pressure,
+        0,
+        chamber.maxLimit,
+        chamber.safeMin,
+        chamber.safeMax,
+        `${Math.round(chamber.pressure)} PSI`
+      );
+
+      // Temperature vertical bar on right half
+      const tx = chamber.x + w * 0.24;
+      const ty = chamber.y - 48;
+      const th = 68;
+      ctx.fillStyle = '#150d1e';
+      DrawUtils.roundedRect(ctx, tx - 9, ty, 18, th, 6);
+      ctx.fill();
+      const tempFrac = clamp((chamber.temperature - 40) / 130, 0, 1);
+      const fillH = th * tempFrac;
+      ctx.fillStyle =
+        chamber.temperature >= chamber.maxSafeTemp
+          ? COLORS.danger
+          : chamber.temperature >= chamber.targetTemp
+          ? COLORS.warning
+          : COLORS.cyan;
+      DrawUtils.roundedRect(ctx, tx - 6, ty + th - fillH, 12, Math.max(4, fillH), 4);
+      ctx.fill();
+      ctx.fillStyle = COLORS.steam;
+      ctx.font = 'bold 10px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(`${Math.round(chamber.temperature)}°C`, tx, ty + th + 13);
+
+      // Sealed tray sterilization progress bar at bottom of chamber
+      const barW = w - 28;
+      const bx = x + 14;
+      const by = y + h - 34;
+      DrawUtils.roundedRect(ctx, bx, by, barW, 14, 5);
+      ctx.fillStyle = '#140c1c';
+      ctx.fill();
+      ctx.fillStyle = chamber.sterilized ? COLORS.success : COLORS.cyan;
+      const progW = Math.max(0, barW * clamp(chamber.sterilizationProgress, 0, 1));
+      if (progW > 2) {
+        DrawUtils.roundedRect(ctx, bx, by, progW, 14, 5);
+        ctx.fill();
+      }
+      ctx.strokeStyle = COLORS.gold;
+      ctx.lineWidth = 1.2;
+      DrawUtils.roundedRect(ctx, bx, by, barW, 14, 5);
+      ctx.stroke();
+
+      ctx.fillStyle = COLORS.goldBright;
+      ctx.font = 'bold 11px Segoe UI, sans-serif';
+      const cycleText = chamber.sterilized
+        ? `${chamber.id}: STERILIZED`
+        : `${chamber.id} • Tray ${Math.min(chamber.completedCycles + 1, chamber.requiredCycles)}/${chamber.requiredCycles}`;
+      ctx.fillText(cycleText, chamber.x, y + 18);
+
+      // Critical warning flash
+      if (chamber.criticalTimer > 0.2 || chamber.overheatTimer > 0.2) {
+        const pulse = 0.5 + 0.5 * Math.sin(time * 14);
+        ctx.fillStyle = `rgba(255, 77, 90, ${0.4 + pulse * 0.5})`;
+        ctx.font = 'bold 12px Segoe UI, sans-serif';
+        ctx.fillText(chamber.overheatTimer > 0.2 ? 'OVERHEAT!' : 'PRESSURE CRITICAL!', chamber.x, by - 6);
+      }
+
+      ctx.restore();
+    },
+
     drawValve(ctx, valve, selected, time) {
       ctx.save();
       const x = valve.x;
@@ -522,6 +641,19 @@
         snapshot.customDraw(ctx, DrawUtils, COLORS, time);
       } else if (snapshot && snapshot.gameplay) {
         const gp = snapshot.gameplay;
+        if (gp.pipes) {
+          for (let i = 0; i < gp.pipes.length; i++) {
+            const p = gp.pipes[i];
+            DrawUtils.drawPipe(ctx, p.points, p.width || 12, COLORS.copper, p.active ? time : 0);
+          }
+        }
+        if (gp.chambers) {
+          for (let i = 0; i < gp.chambers.length; i++) {
+            const c = gp.chambers[i];
+            const selected = gp.operator && gp.operator.selectedChamberIndex === i;
+            DrawUtils.drawChamber(ctx, c, selected, time);
+          }
+        }
         if (gp.valves) {
           for (let i = 0; i < gp.valves.length; i++) {
             const v = gp.valves[i];

@@ -57,16 +57,27 @@
       if (this.particles) this.particles.clear();
       if (this.stepper) this.stepper.reset();
 
+      const chambers = AE
+        ? [AE.createChamber({ index: 0, id: 'C1', name: 'Primary Chamber', x: 640, y: 290 })]
+        : [];
+
       const valves = AE
         ? [
-            AE.createValve({ id: 'V1', label: 'V1', pitch: 'C4', x: 340, y: 420, tier: 'upper', chamberIndex: 0 }),
-            AE.createValve({ id: 'V2', label: 'V2', pitch: 'G4', x: 940, y: 420, tier: 'upper', chamberIndex: 0 })
+            AE.createValve({ id: 'V1', label: 'V1', pitch: 'C4', x: 380, y: 420, tier: 'upper', chamberIndex: 0 }),
+            AE.createValve({ id: 'V2', label: 'V2', pitch: 'G4', x: 900, y: 420, tier: 'upper', chamberIndex: 0 })
           ]
         : [];
 
+      const pipes = [
+        { points: [{ x: 380, y: 420 }, { x: 380, y: 290 }, { x: 545, y: 290 }], active: false },
+        { points: [{ x: 900, y: 420 }, { x: 900, y: 290 }, { x: 735, y: 290 }], active: false }
+      ];
+
       this.gameplay = {
         levelIndex,
+        chambers,
         valves,
+        pipes,
         operator: AE ? AE.createOperator(640) : null,
         particles: this.particles
       };
@@ -190,13 +201,21 @@
           const nearest = AE.ValveSystem.findNearestValve(gp.valves, op.x, op.selectedTier);
           if (nearest >= 0) op.selectedValveIndex = nearest;
 
+          if (gp.chambers && gp.chambers.length > 0) {
+            op.selectedChamberIndex = AE.ChamberSystem.findNearestChamber(gp.chambers, op.x);
+          }
+
           if (MA.Input.wasActionPressed('activate') || MA.Input.wasActionPressed('interact')) {
             const targetValve = gp.valves[op.selectedValveIndex];
-            if (targetValve && Math.abs(targetValve.x - op.x) <= 220) {
+            if (targetValve) {
               AE.ValveSystem.toggleValve(targetValve, gp.particles);
-            } else if (targetValve) {
-              // Move closer if keyboard-triggered from far away, or still toggle if single-screen operator
-              AE.ValveSystem.toggleValve(targetValve, gp.particles);
+              op.selectedChamberIndex = targetValve.chamberIndex;
+            }
+          }
+
+          if (MA.Input.wasActionPressed('release') && gp.chambers && gp.chambers[op.selectedChamberIndex]) {
+            if (MA.PressureSystem) {
+              MA.PressureSystem.releaseSteam(gp.chambers[op.selectedChamberIndex], gp.particles);
             }
           }
         }
@@ -205,10 +224,24 @@
         for (let i = 0; i < clicks.length; i++) {
           const c = clicks[i];
           if (AE) {
+            const hitVent = gp.chambers ? AE.ChamberSystem.hitTestVentButton(gp.chambers, c.x, c.y) : -1;
+            if (hitVent >= 0) {
+              op.selectedChamberIndex = hitVent;
+              if (MA.PressureSystem) {
+                MA.PressureSystem.releaseSteam(gp.chambers[hitVent], gp.particles);
+              }
+              continue;
+            }
             const hitIdx = AE.ValveSystem.hitTestValve(gp.valves, c.x, c.y);
             if (hitIdx >= 0) {
               op.selectedValveIndex = hitIdx;
+              op.selectedChamberIndex = gp.valves[hitIdx].chamberIndex;
               AE.ValveSystem.toggleValve(gp.valves[hitIdx], gp.particles);
+              continue;
+            }
+            const hitChamber = gp.chambers ? AE.ChamberSystem.hitTestChamber(gp.chambers, c.x, c.y) : -1;
+            if (hitChamber >= 0) {
+              op.selectedChamberIndex = hitChamber;
             }
           }
         }
@@ -216,6 +249,19 @@
 
       if (AE) {
         AE.ValveSystem.updateValves(gp.valves, dt, gp.particles);
+        if (gp.chambers) {
+          AE.ChamberSystem.updateCooldowns(gp.chambers, dt);
+        }
+      }
+      if (gp.pipes) {
+        for (let i = 0; i < gp.pipes.length; i++) {
+          gp.pipes[i].active = Boolean(gp.valves[i] && gp.valves[i].active);
+        }
+      }
+      if (MA.PressureSystem && gp.chambers) {
+        for (let i = 0; i < gp.chambers.length; i++) {
+          MA.PressureSystem.updateChamber(gp.chambers[i], gp.valves, dt, this.levelTime, gp.particles);
+        }
       }
       if (gp.particles) {
         gp.particles.update(dt);
