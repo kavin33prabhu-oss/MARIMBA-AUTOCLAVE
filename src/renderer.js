@@ -467,6 +467,26 @@
 
       DrawUtils.drawRivets(ctx, x, y, w, h, 10);
 
+      // Chamber sterilization glow & heat aura
+      const activeSterilizing =
+        !chamber.sterilized &&
+        !chamber.lockedUntilOrder &&
+        chamber.pressure >= chamber.safeMin &&
+        chamber.pressure <= chamber.safeMax &&
+        chamber.temperature >= chamber.targetTemp &&
+        chamber.temperature <= chamber.maxSafeTemp;
+
+      if (activeSterilizing || chamber.sterilized) {
+        ctx.save();
+        DrawUtils.roundedRect(ctx, x + 6, y + 24, w - 12, h - 62, 10);
+        const glowAlpha = chamber.sterilized ? 0.16 : 0.1 + 0.08 * Math.sin(time * 6);
+        ctx.fillStyle = chamber.sterilized
+          ? `rgba(69, 224, 138, ${glowAlpha})`
+          : `rgba(66, 232, 245, ${glowAlpha})`;
+        ctx.fill();
+        ctx.restore();
+      }
+
       // Pressure gauge on left half
       DrawUtils.drawGauge(
         ctx,
@@ -551,6 +571,25 @@
 
       // Marimba resonator bar behind valve
       DrawUtils.drawMarimbaBar(ctx, x - 34, y + r + 4, 68, 13, time + x * 0.01, valve.active);
+
+      // Activation pulse ripple
+      if (valve.pulse > 0) {
+        ctx.beginPath();
+        ctx.arc(x, y, r + (1 - valve.pulse) * 28, 0, Math.PI * 2);
+        ctx.strokeStyle = valve.available
+          ? `rgba(66, 232, 245, ${valve.pulse * 0.75})`
+          : `rgba(255, 77, 90, ${valve.pulse * 0.75})`;
+        ctx.lineWidth = 3;
+        ctx.stroke();
+      }
+
+      // Active steam aura
+      if (valve.active) {
+        ctx.beginPath();
+        ctx.arc(x, y, r + 9, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(66, 232, 245, 0.14)';
+        ctx.fill();
+      }
 
       // Selection halo
       if (selected) {
@@ -775,6 +814,11 @@
     scaleX: 1,
     scaleY: 1,
     ambientMotes: [],
+    transitionAlpha: 0,
+
+    triggerTransition() {
+      this.transitionAlpha = 0.85;
+    },
 
     init(canvas) {
       this.canvas = canvas;
@@ -822,6 +866,9 @@
     },
 
     updateAmbient(dt) {
+      if (this.transitionAlpha > 0) {
+        this.transitionAlpha = Math.max(0, this.transitionAlpha - dt * 2.2);
+      }
       for (let i = 0; i < this.ambientMotes.length; i++) {
         const m = this.ambientMotes[i];
         m.x += m.vx * dt;
@@ -1050,6 +1097,12 @@
 
         DrawUtils.drawGauge(ctx, 180, 340, 36, 48 + Math.sin(time * 1.7) * 18, 0, 100, 35, 75, 'IN');
         DrawUtils.drawGauge(ctx, 1100, 340, 36, 56 + Math.cos(time * 1.9) * 16, 0, 100, 35, 75, 'OUT');
+      }
+
+      // Smooth level transition fade-in overlay
+      if (this.transitionAlpha > 0.01) {
+        ctx.fillStyle = `rgba(14, 7, 22, ${this.transitionAlpha})`;
+        ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
       }
 
       ctx.restore();

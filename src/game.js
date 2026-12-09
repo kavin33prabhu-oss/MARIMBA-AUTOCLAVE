@@ -134,6 +134,9 @@
 
       this.setupLevelState(levelIndex);
 
+      if (MA.Renderer && typeof MA.Renderer.triggerTransition === 'function') {
+        MA.Renderer.triggerTransition();
+      }
       if (MA.Input) {
         MA.Input.clearAll();
       }
@@ -264,7 +267,12 @@
         for (let i = 0; i < gp.pipes.length; i++) {
           const p = gp.pipes[i];
           const vIdx = p.valveIndex != null ? p.valveIndex : i;
-          p.active = Boolean(gp.valves[vIdx] && gp.valves[vIdx].active);
+          const v = gp.valves[vIdx];
+          p.active = Boolean(v && v.active);
+          if (v && p.followValve && p.points && p.points.length > 0) {
+            p.points[0].x = v.x;
+            p.points[0].y = v.y;
+          }
         }
       }
       let warningText = '';
