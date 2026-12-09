@@ -377,3 +377,25 @@ body {
   font-family: var(--font-mono);
 }
 
+.ma-hud-warn {
+  border-color: var(--danger);
+  background: rgba(95, 16, 26, 0.9);
+  color: #ffd7dc;
+}
+
+.ma-bonus-list {
+  margin-top: 10px;
+  border-top: 1px solid rgba(240, 185, 74, 0.25);
+  padding-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.ma-bonus-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--success);
+}
+

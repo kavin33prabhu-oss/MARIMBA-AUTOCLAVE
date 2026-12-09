@@ -410,7 +410,7 @@
 
       const left = document.createElement('div');
       left.className = 'ma-hud-group';
-      left.innerHTML = `<span class="ma-hud-pill">LVL ${meta.number}: ${meta.name}</span><span id="hud-score" class="ma-hud-pill">SCORE: 0</span><span id="hud-timer" class="ma-hud-pill">TIME: 00:00</span>`;
+      left.innerHTML = `<span class="ma-hud-pill">LVL ${meta.number}: ${meta.name}</span><span id="hud-score" class="ma-hud-pill">SCORE: 0</span><span id="hud-timer" class="ma-hud-pill">TIME: 00:00</span><span id="hud-warning" class="ma-hud-pill ma-hud-warn" style="display:none"></span>`;
 
       const right = document.createElement('div');
       right.className = 'ma-hud-group';
@@ -502,14 +502,25 @@
       const panel = document.createElement('div');
       panel.className = 'ma-panel ma-panel-narrow';
       const hasNext = this.game.currentLevelIndex < 9;
+      const bonuses = Array.isArray(data.bonuses) ? data.bonuses : [];
+      const bonusSummary = {};
+      for (let i = 0; i < bonuses.length; i++) {
+        const b = bonuses[i];
+        bonusSummary[b.label] = (bonusSummary[b.label] || 0) + b.points;
+      }
+      const bonusRows = Object.keys(bonusSummary)
+        .map((k) => `<div class="ma-bonus-row"><span>${k}</span><span>+${bonusSummary[k]}</span></div>`)
+        .join('');
+
       panel.innerHTML = `
         <div class="ma-panel-header">
           <h2>LEVEL COMPLETED</h2>
           <span>Rank ${data.rank || 'B'}</span>
         </div>
         <div class="ma-credits-body">
-          <p><strong>Score:</strong> ${data.score || 0}</p>
-          <p><strong>Time:</strong> ${(data.time || 0).toFixed(1)}s</p>
+          <p><strong>Final Score:</strong> ${data.score || 0} pts</p>
+          <p><strong>Completion Time:</strong> ${(data.time || 0).toFixed(1)}s</p>
+          ${bonusRows ? `<div class="ma-bonus-list">${bonusRows}</div>` : ''}
         </div>
       `;
       const footer = document.createElement('div');
@@ -531,6 +542,28 @@
       panel.appendChild(footer);
       wrap.appendChild(panel);
       return wrap;
+    },
+
+    updateHud(score, timeSeconds, timeLimit, warningText) {
+      const scoreEl = document.getElementById('hud-score');
+      if (scoreEl) {
+        scoreEl.textContent = `SCORE: ${score}`;
+      }
+      const timerEl = document.getElementById('hud-timer');
+      if (timerEl) {
+        const displaySec = timeLimit ? Math.max(0, timeLimit - timeSeconds) : timeSeconds;
+        const mins = Math.floor(displaySec / 60);
+        const secs = Math.floor(displaySec % 60);
+        const mm = String(mins).padStart(2, '0');
+        const ss = String(secs).padStart(2, '0');
+        timerEl.textContent = timeLimit ? `LEFT: ${mm}:${ss}` : `TIME: ${mm}:${ss}`;
+        timerEl.style.borderColor = timeLimit && displaySec <= 15 ? 'var(--danger)' : '';
+      }
+      const warnEl = document.getElementById('hud-warning');
+      if (warnEl) {
+        warnEl.textContent = warningText || '';
+        warnEl.style.display = warningText ? 'inline-block' : 'none';
+      }
     },
 
     buildGameOverScreen(data) {

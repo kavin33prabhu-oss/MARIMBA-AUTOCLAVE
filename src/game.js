@@ -79,7 +79,12 @@
         valves,
         pipes,
         operator: AE ? AE.createOperator(640) : null,
-        particles: this.particles
+        particles: this.particles,
+        scoring: MA.Scoring ? MA.Scoring.createTracker() : null,
+        sequentialMode: false,
+        timeTarget: 75,
+        timeLimit: null,
+        hasCrystal: false
       };
     },
 
@@ -258,25 +263,112 @@
           gp.pipes[i].active = Boolean(gp.valves[i] && gp.valves[i].active);
         }
       }
+      let warningText = '';
+
       if (MA.PressureSystem && gp.chambers) {
         for (let i = 0; i < gp.chambers.length; i++) {
-          MA.PressureSystem.updateChamber(gp.chambers[i], gp.valves, dt, this.levelTime, gp.particles);
+          const pRes = MA.PressureSystem.updateChamber(gp.chambers[i], gp.valves, dt, this.levelTime, gp.particles);
+          if (pRes.instabilityTick && gp.scoring && MA.Scoring) {
+            MA.Scoring.applyPressureInstability(gp.scoring);
+          }
+          if (pRes.criticalFailure) {
+            this.triggerGameOver(`${gp.chambers[i].id} suffered critical pressure rupture.`);
+            return;
+          }
+          if (pRes.warning === 'HIGH') warningText = `${gp.chambers[i].id}: HIGH PRESSURE — PRESS [Q]`;
         }
       }
       if (MA.TemperatureSystem && gp.chambers) {
         for (let i = 0; i < gp.chambers.length; i++) {
-          MA.TemperatureSystem.updateChamber(gp.chambers[i], gp.valves, dt);
+          const tRes = MA.TemperatureSystem.updateChamber(gp.chambers[i], gp.valves, dt);
+          if (tRes.overheatFailure) {
+            this.triggerGameOver(`${gp.chambers[i].id} suffered severe overheating.`);
+            return;
+          }
+          if (tRes.overheating && !warningText) warningText = `${gp.chambers[i].id}: OVERHEATING`;
         }
       }
       if (MA.SterilizationSystem && gp.chambers) {
         MA.SterilizationSystem.updateSequentialLocks(gp.chambers, gp.sequentialMode);
         for (let i = 0; i < gp.chambers.length; i++) {
-          MA.SterilizationSystem.updateChamber(gp.chambers[i], dt, gp.particles);
+          const sRes = MA.SterilizationSystem.updateChamber(gp.chambers[i], dt, gp.particles);
+          if (sRes.cycleCompleted && gp.scoring && MA.Scoring) {
+            MA.Scoring.awardCycle(gp.scoring);
+          }
+          if (sRes.perfectHold && gp.scoring && MA.Scoring) {
+            MA.Scoring.awardPerfectPressure(gp.scoring);
+          }
+        }
+        if (MA.SterilizationSystem.areAllSterilized(gp.chambers)) {
+          this.triggerVictory();
+          return;
         }
       }
+
+      if (gp.timeLimit && this.levelTime >= gp.timeLimit) {
+        this.triggerGameOver('Time limit expired before sterilization completed.');
+        return;
+      }
+
       if (gp.particles) {
         gp.particles.update(dt);
       }
+
+      if (MA.UI && typeof MA.UI.updateHud === 'function') {
+        const curScore = gp.scoring ? gp.scoring.score : 0;
+        MA.UI.updateHud(curScore, this.levelTime, gp.timeLimit, warningText);
+      }
+    },
+
+    triggerVictory() {
+      const gp = this.gameplay;
+      if (!gp || !MA.GameState) return;
+      const totalCycles = gp.chambers
+        ? gp.chambers.reduce((sum, c) => sum + (c.requiredCycles || 1), 0)
+        : 1;
+
+      const summary = gp.scoring && MA.Scoring
+        ? MA.Scoring.finalizeLevel(gp.scoring, {
+            elapsed: this.levelTime,
+            timeTarget: gp.timeTarget || 75,
+            hasCrystal: Boolean(gp.hasCrystal),
+            restarted: this.restartedThisAttempt,
+            totalCycles
+          })
+        : { score: 500, rank: 'B', bonuses: [], time: this.levelTime };
+
+      const levelNum = this.currentLevelIndex + 1;
+      if (MA.Progression) {
+        MA.Progression.recordLevelCompletion(levelNum, summary.score, summary.rank, summary.time);
+      }
+      if (MA.Audio && typeof MA.Audio.playVictory === 'function') {
+        MA.Audio.playVictory();
+      }
+      if (MA.Input) MA.Input.clearAll();
+
+      if (levelNum === 10) {
+        MA.GameState.transition(MA.GameState.STATES.GRAND_VICTORY, {
+          score: MA.Progression ? MA.Progression.getTotalBestScore() : summary.score,
+          levelScore: summary.score,
+          completedLevels: MA.Progression ? MA.Progression.getCompletedLevelsCount() : 10,
+          totalTime: summary.time,
+          overallRank: MA.Progression ? MA.Progression.getHighestRankAchieved() : summary.rank,
+          bestRank: summary.rank
+        });
+      } else {
+        MA.GameState.transition(MA.GameState.STATES.VICTORY, summary);
+      }
+    },
+
+    triggerGameOver(reason) {
+      const gp = this.gameplay;
+      if (!MA.GameState) return;
+      const score = gp && gp.scoring ? gp.scoring.score : 0;
+      if (MA.Audio && typeof MA.Audio.playGameOver === 'function') {
+        MA.Audio.playGameOver();
+      }
+      if (MA.Input) MA.Input.clearAll();
+      MA.GameState.transition(MA.GameState.STATES.GAME_OVER, { reason, score });
     },
 
     update(dt) {
