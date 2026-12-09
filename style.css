@@ -1,0 +1,69 @@
+:root {
+  --bg-deep: #140c1c;
+  --bg-purple: #231433;
+  --bronze-dark: #4b2e1e;
+  --bronze: #8a5632;
+  --copper: #c87542;
+  --gold: #f0b94a;
+  --gold-bright: #ffd97d;
+  --steam-white: #f2f6fa;
+  --cyan-glow: #42e8f5;
+  --steel: #6b7b8c;
+  --danger: #ff4d5a;
+  --warning: #ffaa2b;
+  --success: #45e08a;
+  --font-display: 'Georgia', 'Times New Roman', serif;
+  --font-ui: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-mono: 'Consolas', 'Courier New', monospace;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 35%, #2b183d 0%, #120919 75%, #09050d 100%);
+  color: var(--steam-white);
+  font-family: var(--font-ui);
+}
+
+#app-root {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px;
+}
+
+#game-container {
+  position: relative;
+  width: 100%;
+  max-width: 1280px;
+  aspect-ratio: 16 / 9;
+  max-height: calc(100vh - 20px);
+  border: 2px solid var(--bronze);
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.75), 0 0 32px rgba(240, 185, 74, 0.14);
+  background: #170d22;
+}
+
+#game-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+#ui-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
