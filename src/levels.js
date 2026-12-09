@@ -779,6 +779,155 @@
           { x: 1095, y: 285, width: 195, chamberIndex: 3, period: 9.0, phase: 4.5, biasAmount: 5.5 }
         ]
       };
+    } else if (idx === 9) {
+      // LEVEL 10: Grand Autoclave Finale — all mechanics united in the Grand Marimba Chamber
+      config.timeTarget = 145;
+      config.timeLimit = 195;
+      config.hasCrystal = true;
+      config.theme = {
+        bgTop: '#190b24',
+        bgMid: '#37174b',
+        bgFloor: '#180c21',
+        stageGlow: 'rgba(255, 224, 138, 0.24)'
+      };
+      config.objectiveText =
+        'Grand Autoclave Finale: Stabilize all 4 Grand Marimba chambers across multi-stage cycles while protecting the crystal and dodging hazards!';
+      config.chambers = [
+        AE.createChamber({
+          index: 0,
+          id: 'G1',
+          name: 'Grand Bass',
+          x: 180,
+          y: 270,
+          width: 162,
+          height: 152,
+          initialPressure: 36,
+          safeMin: 40,
+          safeMax: 74,
+          pulseAmplitude: 4.5,
+          pulseFrequency: 1.1,
+          autoReleaseThreshold: 86,
+          naturalDecayRate: 4.4,
+          initialTemp: 90,
+          targetTemp: 118,
+          requiredCycles: 1,
+          cycleDuration: 7.0
+        }),
+        AE.createChamber({
+          index: 1,
+          id: 'G2',
+          name: 'Grand Tenor',
+          x: 475,
+          y: 270,
+          width: 162,
+          height: 152,
+          initialPressure: 38,
+          safeMin: 42,
+          safeMax: 76,
+          pulseAmplitude: 5.0,
+          pulseFrequency: 1.25,
+          autoReleaseThreshold: 86,
+          naturalDecayRate: 4.5,
+          initialTemp: 90,
+          targetTemp: 120,
+          requiredCycles: 2,
+          cycleDuration: 5.5
+        }),
+        AE.createChamber({
+          index: 2,
+          id: 'G3',
+          name: 'Grand Alto',
+          x: 805,
+          y: 270,
+          width: 162,
+          height: 152,
+          initialPressure: 38,
+          safeMin: 42,
+          safeMax: 76,
+          pulseAmplitude: 5.0,
+          pulseFrequency: 1.25,
+          autoReleaseThreshold: 86,
+          naturalDecayRate: 4.5,
+          initialTemp: 90,
+          targetTemp: 120,
+          requiredCycles: 2,
+          cycleDuration: 5.5
+        }),
+        AE.createChamber({
+          index: 3,
+          id: 'G4',
+          name: 'Grand Soprano',
+          x: 1100,
+          y: 270,
+          width: 162,
+          height: 152,
+          initialPressure: 36,
+          safeMin: 40,
+          safeMax: 74,
+          pulseAmplitude: 4.5,
+          pulseFrequency: 1.1,
+          autoReleaseThreshold: 86,
+          naturalDecayRate: 4.4,
+          initialTemp: 90,
+          targetTemp: 118,
+          requiredCycles: 1,
+          cycleDuration: 7.0
+        })
+      ];
+      config.valves = [
+        AE.createValve({ id: 'V1', pitch: 'C4', x: 180, y: 420, tier: 'upper', chamberIndex: 0, pressureContribution: 14, heatContribution: 16 }),
+        AE.createValve({ id: 'V2', pitch: 'E4', x: 475, y: 420, tier: 'upper', chamberIndex: 1, pressureContribution: 14, heatContribution: 16 }),
+        AE.createValve({ id: 'V3', pitch: 'G4', x: 805, y: 420, tier: 'upper', chamberIndex: 2, pressureContribution: 14, heatContribution: 16 }),
+        AE.createValve({ id: 'V4', pitch: 'C5', x: 1100, y: 420, tier: 'upper', chamberIndex: 3, pressureContribution: 14, heatContribution: 16 }),
+        AE.createValve({ id: 'V5', pitch: 'F4', x: 325, y: 485, tier: 'lower', chamberIndex: 1, pressureContribution: 9, heatContribution: 11 }),
+        AE.createValve({ id: 'V6', pitch: 'A4', x: 955, y: 485, tier: 'lower', chamberIndex: 2, pressureContribution: 9, heatContribution: 11 })
+      ];
+      config.pipes = [
+        { points: [{ x: 180, y: 420 }, { x: 180, y: 348 }], valveIndex: 0 },
+        { points: [{ x: 475, y: 420 }, { x: 475, y: 348 }], valveIndex: 1 },
+        { points: [{ x: 805, y: 420 }, { x: 805, y: 348 }], valveIndex: 2 },
+        { points: [{ x: 1100, y: 420 }, { x: 1100, y: 348 }], valveIndex: 3 },
+        { points: [{ x: 262, y: 270 }, { x: 393, y: 270 }], valveIndex: 0 },
+        { points: [{ x: 557, y: 270 }, { x: 723, y: 270 }], valveIndex: 1 },
+        { points: [{ x: 887, y: 270 }, { x: 1018, y: 270 }], valveIndex: 2 }
+      ];
+      config.sharedManifoldConfig = {
+        initialReserve: 100,
+        regenRate: 17,
+        drainPerActiveValve: 3.2,
+        crossFlowRate: 0.14,
+        links: [
+          [0, 1],
+          [1, 2],
+          [2, 3]
+        ]
+      };
+      config.crystalConfig = {
+        cx: 640,
+        cy: 148,
+        beamWidth: 295,
+        steamTorque: 0.36,
+        driftAmp: 0.16
+      };
+      config.dampenerConfig = {
+        nodes: [
+          { id: 'D1', x: 325, y: 542, targetValves: [0, 3], interval: 7.2, warnDuration: 1.5, activeDuration: 2.0, phaseOffset: 0.4 },
+          { id: 'D2', x: 955, y: 542, targetValves: [1, 2], interval: 7.2, warnDuration: 1.5, activeDuration: 2.0, phaseOffset: 4.0 }
+        ]
+      };
+      config.obstacleConfig = {
+        mallets: [
+          { anchorX: 640, anchorY: 315, length: 245, radius: 19, speed: 1.9, amplitude: 0.52, phase: 0, damage: 22 }
+        ],
+        movingValves: [
+          { valveIndex: 4, rangeX: 55, rangeY: 12, speed: 1.2, phase: 0.2, windowWidth: 0.8 },
+          { valveIndex: 5, rangeX: 55, rangeY: 12, speed: 1.2, phase: 2.4, windowWidth: 0.8 }
+        ],
+        pressureZones: [
+          { x: 475, y: 270, width: 190, chamberIndex: 1, period: 9.5, phase: 0, biasAmount: 5.5 },
+          { x: 805, y: 270, width: 190, chamberIndex: 2, period: 9.5, phase: 4.7, biasAmount: 5.5 }
+        ]
+      };
     }
 
     return config;

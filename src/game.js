@@ -402,13 +402,15 @@
       if (MA.Input) MA.Input.clearAll();
 
       if (levelNum === 10) {
+        const bestRank = MA.Progression ? MA.Progression.getHighestRankAchieved() : summary.rank;
+        const totalTime = MA.Progression ? MA.Progression.getTotalBestTime() : summary.time;
         MA.GameState.transition(MA.GameState.STATES.GRAND_VICTORY, {
           score: MA.Progression ? MA.Progression.getTotalBestScore() : summary.score,
           levelScore: summary.score,
           completedLevels: MA.Progression ? MA.Progression.getCompletedLevelsCount() : 10,
-          totalTime: summary.time,
-          overallRank: MA.Progression ? MA.Progression.getHighestRankAchieved() : summary.rank,
-          bestRank: summary.rank
+          totalTime: totalTime || summary.time,
+          overallRank: summary.rank,
+          bestAchievement: `Rank ${bestRank} Maestro — Finale Cleared in ${summary.time.toFixed(1)}s`
         });
       } else {
         MA.GameState.transition(MA.GameState.STATES.VICTORY, summary);

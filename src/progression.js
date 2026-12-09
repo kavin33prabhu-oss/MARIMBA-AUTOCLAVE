@@ -126,6 +126,15 @@
       return total;
     },
 
+    getTotalBestTime() {
+      let total = 0;
+      for (let i = 1; i <= 10; i++) {
+        const t = this.getBestTime(i);
+        if (t != null) total += t;
+      }
+      return Math.round(total * 10) / 10;
+    },
+
     getCompletedLevelsCount() {
       let count = 0;
       for (let i = 1; i <= 10; i++) {

@@ -599,17 +599,22 @@
       panel.innerHTML = `
         <div class="ma-panel-header">
           <h2>THE GRAND MARIMBA IS RESTORED!</h2>
-          <span>All 10 Amphitheaters Stabilized</span>
+          <span>Master Percussion Engineer</span>
         </div>
         <div class="ma-credits-body">
-          <p><strong>Final Score:</strong> ${data.score || 0}</p>
-          <p><strong>Completed Levels:</strong> ${data.completedLevels || 10} / 10</p>
-          <p><strong>Overall Performance Rating:</strong> ${data.overallRank || 'S'}</p>
+          <p><strong>Final Score:</strong> ${data.score || 0} pts (Finale: ${data.levelScore || 0} pts)</p>
+          <p><strong>Total Completed Levels:</strong> ${data.completedLevels || 10} / 10</p>
+          <p><strong>Total Time:</strong> ${(data.totalTime || 0).toFixed(1)}s</p>
+          <p><strong>Overall Performance Rating:</strong> Rank ${data.overallRank || 'S'}</p>
+          <p><strong>Best Achievement:</strong> ${data.bestAchievement || 'Grand Marimba Restorer'}</p>
         </div>
       `;
       const footer = document.createElement('div');
       footer.className = 'ma-panel-footer';
       footer.appendChild(this._makeButton('Replay Finale', 'ma-btn-secondary', () => this.game.restartLevel()));
+      footer.appendChild(
+        this._makeButton('Replay From Level 1', 'ma-btn-secondary', () => this.game.startLevel(0, { skipIntro: true }))
+      );
       footer.appendChild(
         this._makeButton('Main Menu', 'ma-btn-primary', () => MA.GameState.transition(MA.GameState.STATES.MENU))
       );
