@@ -83,7 +83,9 @@
         obstacles: built && built.obstacleConfig && MA.Obstacles
           ? MA.Obstacles.createState(built.obstacleConfig)
           : null,
-        sharedManifold: null,
+        sharedManifold: built && built.sharedManifoldConfig && MA.PressureSystem
+          ? MA.PressureSystem.createSharedManifold(built.sharedManifoldConfig)
+          : null,
         objectiveText: built ? built.objectiveText : ''
       };
     },
@@ -307,9 +309,20 @@
         }
       }
 
+      if (gp.sharedManifold && gp.chambers) {
+        gp.sharedManifold.update(gp.chambers, gp.valves, dt);
+      }
+
       if (MA.PressureSystem && gp.chambers) {
         for (let i = 0; i < gp.chambers.length; i++) {
-          const pRes = MA.PressureSystem.updateChamber(gp.chambers[i], gp.valves, dt, this.levelTime, gp.particles);
+          const pRes = MA.PressureSystem.updateChamber(
+            gp.chambers[i],
+            gp.valves,
+            dt,
+            this.levelTime,
+            gp.particles,
+            gp.sharedManifold
+          );
           if (pRes.instabilityTick && gp.scoring && MA.Scoring) {
             MA.Scoring.applyPressureInstability(gp.scoring);
           }

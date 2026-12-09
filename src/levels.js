@@ -484,6 +484,95 @@
           { id: 'D2', x: 880, y: 525, targetValves: [1, 3], interval: 6.8, warnDuration: 1.4, activeDuration: 2.2, phaseOffset: 3.9 }
         ]
       };
+    } else if (idx === 6) {
+      // LEVEL 7: Three Node Orchestra — 3 interconnected autoclave nodes & shared steam manifold
+      config.timeTarget = 120;
+      config.theme = {
+        bgTop: '#140f24',
+        bgMid: '#291f44',
+        bgFloor: '#181129',
+        stageGlow: 'rgba(240, 185, 74, 0.18)'
+      };
+      config.objectiveText =
+        'Three Node Orchestra: Synchronize 3 connected autoclave nodes! Watch the shared steam manifold so you do not starve all chambers.';
+      config.chambers = [
+        AE.createChamber({
+          index: 0,
+          id: 'N1',
+          name: 'Bass Node',
+          x: 245,
+          y: 265,
+          width: 175,
+          initialPressure: 32,
+          safeMin: 38,
+          safeMax: 68,
+          naturalDecayRate: 4.4,
+          initialTemp: 84,
+          targetTemp: 116,
+          requiredCycles: 1,
+          cycleDuration: 7.0
+        }),
+        AE.createChamber({
+          index: 1,
+          id: 'N2',
+          name: 'Tenor Node',
+          x: 640,
+          y: 265,
+          width: 175,
+          initialPressure: 38,
+          safeMin: 46,
+          safeMax: 78,
+          naturalDecayRate: 4.8,
+          initialTemp: 84,
+          targetTemp: 120,
+          requiredCycles: 1,
+          cycleDuration: 7.0
+        }),
+        AE.createChamber({
+          index: 2,
+          id: 'N3',
+          name: 'Soprano Node',
+          x: 1035,
+          y: 265,
+          width: 175,
+          initialPressure: 30,
+          safeMin: 42,
+          safeMax: 72,
+          naturalDecayRate: 4.5,
+          initialTemp: 84,
+          targetTemp: 118,
+          requiredCycles: 1,
+          cycleDuration: 7.0
+        })
+      ];
+      config.valves = [
+        AE.createValve({ id: 'V1', pitch: 'C4', x: 165, y: 425, tier: 'upper', chamberIndex: 0, pressureContribution: 11, heatContribution: 13 }),
+        AE.createValve({ id: 'V2', pitch: 'E4', x: 325, y: 465, tier: 'lower', chamberIndex: 0, pressureContribution: 9, heatContribution: 11 }),
+        AE.createValve({ id: 'V3', pitch: 'G4', x: 560, y: 425, tier: 'upper', chamberIndex: 1, pressureContribution: 12, heatContribution: 14 }),
+        AE.createValve({ id: 'V4', pitch: 'A4', x: 720, y: 465, tier: 'lower', chamberIndex: 1, pressureContribution: 10, heatContribution: 12 }),
+        AE.createValve({ id: 'V5', pitch: 'B4', x: 955, y: 425, tier: 'upper', chamberIndex: 2, pressureContribution: 11, heatContribution: 13 }),
+        AE.createValve({ id: 'V6', pitch: 'D5', x: 1115, y: 465, tier: 'lower', chamberIndex: 2, pressureContribution: 9, heatContribution: 11 })
+      ];
+      config.pipes = [
+        { points: [{ x: 165, y: 425 }, { x: 165, y: 350 }, { x: 245, y: 350 }], valveIndex: 0 },
+        { points: [{ x: 325, y: 465 }, { x: 245, y: 465 }, { x: 245, y: 350 }], valveIndex: 1 },
+        { points: [{ x: 560, y: 425 }, { x: 560, y: 350 }, { x: 640, y: 350 }], valveIndex: 2 },
+        { points: [{ x: 720, y: 465 }, { x: 640, y: 465 }, { x: 640, y: 350 }], valveIndex: 3 },
+        { points: [{ x: 955, y: 425 }, { x: 955, y: 350 }, { x: 1035, y: 350 }], valveIndex: 4 },
+        { points: [{ x: 1115, y: 465 }, { x: 1035, y: 465 }, { x: 1035, y: 350 }], valveIndex: 5 },
+        { points: [{ x: 332, y: 265 }, { x: 552, y: 265 }], valveIndex: 2 },
+        { points: [{ x: 728, y: 265 }, { x: 948, y: 265 }], valveIndex: 4 }
+      ];
+      config.sharedManifoldConfig = {
+        initialReserve: 100,
+        regenRate: 14,
+        drainPerActiveValve: 3.8,
+        crossFlowRate: 0.14,
+        links: [
+          [0, 1],
+          [1, 2]
+        ]
+      };
     }
 
     return config;

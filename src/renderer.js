@@ -143,6 +143,34 @@
       ctx.restore();
     },
 
+    drawSharedManifold(ctx, manifold) {
+      if (!manifold) return;
+      ctx.save();
+      const x = 440;
+      const y = 62;
+      const w = 400;
+      const h = 18;
+      DrawUtils.roundedRect(ctx, x, y, w, h, 7);
+      ctx.fillStyle = 'rgba(18, 10, 28, 0.88)';
+      ctx.fill();
+      const frac = clamp(manifold.reserve / Math.max(1, manifold.maxReserve), 0, 1);
+      ctx.fillStyle = frac < 0.25 ? COLORS.danger : frac < 0.5 ? COLORS.warning : COLORS.cyan;
+      if (frac > 0.01) {
+        DrawUtils.roundedRect(ctx, x + 2, y + 2, (w - 4) * frac, h - 4, 5);
+        ctx.fill();
+      }
+      ctx.strokeStyle = COLORS.gold;
+      ctx.lineWidth = 1.5;
+      DrawUtils.roundedRect(ctx, x, y, w, h, 7);
+      ctx.stroke();
+
+      ctx.fillStyle = COLORS.goldBright;
+      ctx.font = 'bold 11px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(`SHARED STEAM MANIFOLD: ${Math.round(manifold.reserve)}%`, 640, y - 5);
+      ctx.restore();
+    },
+
     drawAcousticDampeners(ctx, dampeners, valves, time) {
       if (!dampeners || !dampeners.nodes) return;
       ctx.save();
@@ -899,6 +927,9 @@
             const p = gp.pipes[i];
             DrawUtils.drawPipe(ctx, p.points, p.width || 12, COLORS.copper, p.active ? time : 0);
           }
+        }
+        if (gp.sharedManifold) {
+          DrawUtils.drawSharedManifold(ctx, gp.sharedManifold);
         }
         if (gp.dampeners) {
           DrawUtils.drawAcousticDampeners(ctx, gp.dampeners, gp.valves, time);

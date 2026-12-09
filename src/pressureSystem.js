@@ -4,6 +4,56 @@
   const MA = (global.MA = global.MA || {});
 
   const PressureSystem = {
+    createSharedManifold(config) {
+      const cfg = config || {};
+      return {
+        reserve: cfg.initialReserve != null ? cfg.initialReserve : 100,
+        maxReserve: cfg.maxReserve != null ? cfg.maxReserve : 100,
+        regenRate: cfg.regenRate != null ? cfg.regenRate : 14,
+        drainPerActiveValve: cfg.drainPerActiveValve != null ? cfg.drainPerActiveValve : 4.2,
+        crossFlowRate: cfg.crossFlowRate != null ? cfg.crossFlowRate : 0.16,
+        links: cfg.links || [],
+        flowMap: {},
+
+        update(chambers, valves, dt) {
+          let activeCount = 0;
+          for (let i = 0; i < valves.length; i++) {
+            if (valves[i].active) activeCount++;
+          }
+          const netReserve = this.regenRate - activeCount * this.drainPerActiveValve;
+          this.reserve = Math.max(0, Math.min(this.maxReserve, this.reserve + netReserve * dt));
+
+          this.flowMap = {};
+          for (let i = 0; i < chambers.length; i++) {
+            this.flowMap[chambers[i].index] = 0;
+          }
+
+          // Cross-chamber pressure equalization along manifold links
+          for (let i = 0; i < this.links.length; i++) {
+            const [aIdx, bIdx] = this.links[i];
+            const ca = chambers[aIdx];
+            const cb = chambers[bIdx];
+            if (!ca || !cb) continue;
+            const diff = ca.pressure - cb.pressure;
+            const flow = diff * this.crossFlowRate;
+            this.flowMap[ca.index] -= flow;
+            this.flowMap[cb.index] += flow;
+          }
+
+          // Low reserve reduces incoming valve pressure efficiency
+          if (this.reserve < 20) {
+            for (let i = 0; i < chambers.length; i++) {
+              this.flowMap[chambers[i].index] -= 2.5;
+            }
+          }
+        },
+
+        getChamberFlow(chamber) {
+          return this.flowMap[chamber.index] || 0;
+        }
+      };
+    },
+
     updateChamber(chamber, valves, dt, time, particles, sharedManifold = null) {
       if (!chamber) return { warning: false, criticalFailure: false, instabilityTick: false };
 
