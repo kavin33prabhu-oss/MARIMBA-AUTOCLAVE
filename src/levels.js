@@ -423,6 +423,67 @@
         steamTorque: 0.42,
         driftAmp: 0.14
       };
+    } else if (idx === 5) {
+      // LEVEL 6: Acoustic Interference — off-beat acoustic dampeners & musical timing patterns
+      config.timeTarget = 105;
+      config.theme = {
+        bgTop: '#160d2b',
+        bgMid: '#2a164a',
+        bgFloor: '#150c24',
+        stageGlow: 'rgba(255, 77, 90, 0.14)'
+      };
+      config.objectiveText =
+        'Acoustic Interference: Watch the amber/red dampener gongs! Adjust valves before off-beat interference locks them temporarily.';
+      config.chambers = [
+        AE.createChamber({
+          index: 0,
+          id: 'R1',
+          name: 'Acoustic Hall West',
+          x: 410,
+          y: 265,
+          initialPressure: 36,
+          safeMin: 40,
+          safeMax: 75,
+          naturalDecayRate: 4.6,
+          initialTemp: 86,
+          targetTemp: 118,
+          requiredCycles: 2,
+          cycleDuration: 5.5
+        }),
+        AE.createChamber({
+          index: 1,
+          id: 'R2',
+          name: 'Acoustic Hall East',
+          x: 870,
+          y: 265,
+          initialPressure: 36,
+          safeMin: 40,
+          safeMax: 75,
+          naturalDecayRate: 4.6,
+          initialTemp: 86,
+          targetTemp: 118,
+          requiredCycles: 2,
+          cycleDuration: 5.5
+        })
+      ];
+      config.valves = [
+        AE.createValve({ id: 'V1', pitch: 'D4', x: 245, y: 405, tier: 'upper', chamberIndex: 0, pressureContribution: 12, heatContribution: 13 }),
+        AE.createValve({ id: 'V2', pitch: 'F4', x: 560, y: 455, tier: 'lower', chamberIndex: 0, pressureContribution: 10, heatContribution: 11 }),
+        AE.createValve({ id: 'V3', pitch: 'A4', x: 720, y: 405, tier: 'upper', chamberIndex: 1, pressureContribution: 12, heatContribution: 13 }),
+        AE.createValve({ id: 'V4', pitch: 'D5', x: 1035, y: 455, tier: 'lower', chamberIndex: 1, pressureContribution: 10, heatContribution: 11 })
+      ];
+      config.pipes = [
+        { points: [{ x: 245, y: 405 }, { x: 245, y: 265 }, { x: 315, y: 265 }], valveIndex: 0 },
+        { points: [{ x: 560, y: 455 }, { x: 410, y: 455 }, { x: 410, y: 350 }], valveIndex: 1 },
+        { points: [{ x: 720, y: 405 }, { x: 720, y: 265 }, { x: 775, y: 265 }], valveIndex: 2 },
+        { points: [{ x: 1035, y: 455 }, { x: 870, y: 455 }, { x: 870, y: 350 }], valveIndex: 3 }
+      ];
+      config.dampenerConfig = {
+        nodes: [
+          { id: 'D1', x: 400, y: 525, targetValves: [0, 2], interval: 6.8, warnDuration: 1.4, activeDuration: 2.2, phaseOffset: 0.5 },
+          { id: 'D2', x: 880, y: 525, targetValves: [1, 3], interval: 6.8, warnDuration: 1.4, activeDuration: 2.2, phaseOffset: 3.9 }
+        ]
+      };
     }
 
     return config;

@@ -77,7 +77,9 @@
         crystal: built && built.crystalConfig && MA.CrystalBalance
           ? MA.CrystalBalance.createState(built.crystalConfig)
           : null,
-        dampeners: null,
+        dampeners: built && built.dampenerConfig && MA.AcousticDampener
+          ? MA.AcousticDampener.createState(built.dampenerConfig)
+          : null,
         obstacles: built && built.obstacleConfig && MA.Obstacles
           ? MA.Obstacles.createState(built.obstacleConfig)
           : null,
@@ -264,6 +266,12 @@
         }
       }
       let warningText = '';
+
+      if (gp.dampeners && MA.AcousticDampener) {
+        const dRes = MA.AcousticDampener.update(gp.dampeners, gp.valves, dt, this.levelTime);
+        if (dRes.anyActive) warningText = 'ACOUSTIC DAMPENER LOCKING VALVES!';
+        else if (dRes.anyWarning) warningText = 'ACOUSTIC PULSE INCOMING...';
+      }
 
       if (gp.crystal && MA.CrystalBalance) {
         const cRes = MA.CrystalBalance.update(gp.crystal, gp.valves, gp.operator, dt, this.levelTime);

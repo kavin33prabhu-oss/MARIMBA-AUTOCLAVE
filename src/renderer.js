@@ -143,6 +143,58 @@
       ctx.restore();
     },
 
+    drawAcousticDampeners(ctx, dampeners, valves, time) {
+      if (!dampeners || !dampeners.nodes) return;
+      ctx.save();
+      for (let i = 0; i < dampeners.nodes.length; i++) {
+        const d = dampeners.nodes[i];
+        const isWarn = d.state === 'WARNING';
+        const isActive = d.state === 'ACTIVE';
+
+        // Connect dampener bell to targeted valves
+        if (valves && (isWarn || isActive)) {
+          ctx.save();
+          ctx.setLineDash([6, 6]);
+          ctx.lineDashOffset = -time * 30;
+          ctx.strokeStyle = isActive ? 'rgba(255, 77, 90, 0.7)' : 'rgba(255, 170, 43, 0.55)';
+          ctx.lineWidth = 2.5;
+          for (let k = 0; k < d.targetValves.length; k++) {
+            const v = valves[d.targetValves[k]];
+            if (!v) continue;
+            ctx.beginPath();
+            ctx.moveTo(d.x, d.y);
+            ctx.lineTo(v.x, v.y);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        // Expanding acoustic pulse ring
+        if (isWarn || isActive) {
+          ctx.beginPath();
+          ctx.arc(d.x, d.y, d.pulseRadius, 0, Math.PI * 2);
+          ctx.strokeStyle = isActive ? 'rgba(255, 77, 90, 0.75)' : 'rgba(255, 170, 43, 0.65)';
+          ctx.lineWidth = isActive ? 3 : 2;
+          ctx.stroke();
+        }
+
+        // Acoustic dampener gong housing
+        ctx.beginPath();
+        ctx.arc(d.x, d.y, 20, 0, Math.PI * 2);
+        ctx.fillStyle = isActive ? '#6e1e2c' : isWarn ? '#5c3c1b' : '#2a1c3b';
+        ctx.fill();
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = isActive ? COLORS.danger : isWarn ? COLORS.warning : COLORS.cyan;
+        ctx.stroke();
+
+        ctx.fillStyle = COLORS.steam;
+        ctx.font = 'bold 10px Consolas, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(d.id, d.x, d.y + 4);
+      }
+      ctx.restore();
+    },
+
     drawCrystalBeam(ctx, crystal, time) {
       if (!crystal) return;
       ctx.save();
@@ -847,6 +899,9 @@
             const p = gp.pipes[i];
             DrawUtils.drawPipe(ctx, p.points, p.width || 12, COLORS.copper, p.active ? time : 0);
           }
+        }
+        if (gp.dampeners) {
+          DrawUtils.drawAcousticDampeners(ctx, gp.dampeners, gp.valves, time);
         }
         if (gp.crystal) {
           DrawUtils.drawCrystalBeam(ctx, gp.crystal, time);
