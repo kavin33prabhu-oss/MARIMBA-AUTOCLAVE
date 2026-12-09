@@ -231,6 +231,134 @@
         { points: [{ x: 1030, y: 460 }, { x: 870, y: 460 }, { x: 870, y: 350 }], valveIndex: 3 },
         { points: [{ x: 505, y: 265 }, { x: 775, y: 265 }], valveIndex: 2 }
       ];
+    } else if (idx === 2) {
+      // LEVEL 3: Pressure Pulse — pressure fluctuations, auto-release relief, 3 sterilization cycles
+      config.timeTarget = 95;
+      config.theme = {
+        bgTop: '#101428',
+        bgMid: '#1f2347',
+        bgFloor: '#14172b',
+        stageGlow: 'rgba(66, 232, 245, 0.16)'
+      };
+      config.objectiveText =
+        'Pressure Pulse: Ride the surging pressure waves across 3 sterilization cycles! Auto-relief triggers at 84 PSI; use Q to stabilize.';
+      config.chambers = [
+        AE.createChamber({
+          index: 0,
+          id: 'P1',
+          name: 'Pulse Gallery Alpha',
+          x: 430,
+          y: 265,
+          initialPressure: 36,
+          safeMin: 42,
+          safeMax: 70,
+          criticalHigh: 87,
+          autoReleaseThreshold: 84,
+          pulseAmplitude: 8.5,
+          pulseFrequency: 1.35,
+          naturalDecayRate: 4.2,
+          initialTemp: 86,
+          targetTemp: 118,
+          requiredCycles: 2,
+          cycleDuration: 5.5
+        }),
+        AE.createChamber({
+          index: 1,
+          id: 'P2',
+          name: 'Pulse Gallery Beta',
+          x: 850,
+          y: 265,
+          initialPressure: 34,
+          safeMin: 42,
+          safeMax: 70,
+          criticalHigh: 87,
+          autoReleaseThreshold: 84,
+          pulseAmplitude: 9.0,
+          pulseFrequency: 1.45,
+          naturalDecayRate: 4.2,
+          initialTemp: 86,
+          targetTemp: 118,
+          requiredCycles: 1,
+          cycleDuration: 6.5
+        })
+      ];
+      config.valves = [
+        AE.createValve({ id: 'V1', pitch: 'D4', x: 255, y: 405, tier: 'upper', chamberIndex: 0, pressureContribution: 12, heatContribution: 13 }),
+        AE.createValve({ id: 'V2', pitch: 'F4', x: 585, y: 455, tier: 'lower', chamberIndex: 0, pressureContribution: 9, heatContribution: 11 }),
+        AE.createValve({ id: 'V3', pitch: 'A4', x: 705, y: 405, tier: 'upper', chamberIndex: 1, pressureContribution: 12, heatContribution: 13 }),
+        AE.createValve({ id: 'V4', pitch: 'C5', x: 1025, y: 455, tier: 'lower', chamberIndex: 1, pressureContribution: 9, heatContribution: 11 })
+      ];
+      config.pipes = [
+        { points: [{ x: 255, y: 405 }, { x: 255, y: 265 }, { x: 335, y: 265 }], valveIndex: 0 },
+        { points: [{ x: 585, y: 455 }, { x: 430, y: 455 }, { x: 430, y: 350 }], valveIndex: 1 },
+        { points: [{ x: 705, y: 405 }, { x: 705, y: 265 }, { x: 755, y: 265 }], valveIndex: 2 },
+        { points: [{ x: 1025, y: 455 }, { x: 850, y: 455 }, { x: 850, y: 350 }], valveIndex: 3 }
+      ];
+    } else if (idx === 3) {
+      // LEVEL 4: The Moving Mallets — swinging mechanical mallets + oscillating valve platforms + timed windows
+      config.timeTarget = 100;
+      config.theme = {
+        bgTop: '#1d1020',
+        bgMid: '#361b34',
+        bgFloor: '#1a0e1b',
+        stageGlow: 'rgba(255, 170, 43, 0.16)'
+      };
+      config.objectiveText =
+        'The Moving Mallets: Dodge swinging mallets along the catwalk and trigger moving valves when their interaction window is open!';
+      config.chambers = [
+        AE.createChamber({
+          index: 0,
+          id: 'M1',
+          name: 'Mallet Forge Left',
+          x: 420,
+          y: 235,
+          initialPressure: 32,
+          safeMin: 40,
+          safeMax: 74,
+          naturalDecayRate: 4.6,
+          initialTemp: 84,
+          targetTemp: 118,
+          requiredCycles: 1,
+          cycleDuration: 6.5
+        }),
+        AE.createChamber({
+          index: 1,
+          id: 'M2',
+          name: 'Mallet Forge Right',
+          x: 860,
+          y: 235,
+          initialPressure: 30,
+          safeMin: 40,
+          safeMax: 74,
+          naturalDecayRate: 4.6,
+          initialTemp: 84,
+          targetTemp: 118,
+          requiredCycles: 1,
+          cycleDuration: 6.5
+        })
+      ];
+      config.valves = [
+        AE.createValve({ id: 'V1', pitch: 'C4', x: 250, y: 410, tier: 'upper', chamberIndex: 0, pressureContribution: 13, heatContribution: 14 }),
+        AE.createValve({ id: 'V2', pitch: 'E4', x: 560, y: 445, tier: 'lower', chamberIndex: 0, pressureContribution: 11, heatContribution: 11 }),
+        AE.createValve({ id: 'V3', pitch: 'G4', x: 720, y: 410, tier: 'upper', chamberIndex: 1, pressureContribution: 13, heatContribution: 14 }),
+        AE.createValve({ id: 'V4', pitch: 'B4', x: 1030, y: 445, tier: 'lower', chamberIndex: 1, pressureContribution: 11, heatContribution: 11 })
+      ];
+      config.pipes = [
+        { points: [{ x: 250, y: 410 }, { x: 250, y: 235 }, { x: 325, y: 235 }], valveIndex: 0 },
+        { points: [{ x: 560, y: 445 }, { x: 420, y: 445 }, { x: 420, y: 320 }], valveIndex: 1 },
+        { points: [{ x: 720, y: 410 }, { x: 720, y: 235 }, { x: 765, y: 235 }], valveIndex: 2 },
+        { points: [{ x: 1030, y: 445 }, { x: 860, y: 445 }, { x: 860, y: 320 }], valveIndex: 3 }
+      ];
+      config.obstacleConfig = {
+        mallets: [
+          { anchorX: 430, anchorY: 315, length: 245, radius: 20, speed: 1.85, amplitude: 0.58, phase: 0, damage: 25 },
+          { anchorX: 850, anchorY: 315, length: 245, radius: 20, speed: 1.95, amplitude: 0.58, phase: 2.1, damage: 25 }
+        ],
+        movingValves: [
+          { valveIndex: 1, rangeX: 70, rangeY: 16, speed: 1.3, phase: 0.3, windowWidth: 0.78 },
+          { valveIndex: 2, rangeX: 70, rangeY: 16, speed: 1.45, phase: 1.9, windowWidth: 0.78 }
+        ]
+      };
     }
 
     return config;

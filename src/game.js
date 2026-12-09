@@ -76,7 +76,9 @@
         hasCrystal: built ? built.hasCrystal : false,
         crystal: null,
         dampeners: null,
-        obstacles: null,
+        obstacles: built && built.obstacleConfig && MA.Obstacles
+          ? MA.Obstacles.createState(built.obstacleConfig)
+          : null,
         sharedManifold: null,
         objectiveText: built ? built.objectiveText : ''
       };
@@ -260,6 +262,26 @@
         }
       }
       let warningText = '';
+
+      if (gp.obstacles && MA.Obstacles) {
+        const obsRes = MA.Obstacles.update(
+          gp.obstacles,
+          gp.valves,
+          gp.chambers,
+          gp.operator,
+          dt,
+          this.levelTime,
+          gp.particles
+        );
+        if (obsRes.hitOperator && gp.scoring && MA.Scoring) {
+          MA.Scoring.applyCollisionPenalty(gp.scoring);
+          warningText = `MECHANICAL HIT! HULL ${Math.max(0, 100 - gp.operator.damage)}%`;
+        }
+        if (obsRes.excessiveDamage) {
+          this.triggerGameOver('Operator equipment suffered excessive mechanical damage.');
+          return;
+        }
+      }
 
       if (MA.PressureSystem && gp.chambers) {
         for (let i = 0; i < gp.chambers.length; i++) {

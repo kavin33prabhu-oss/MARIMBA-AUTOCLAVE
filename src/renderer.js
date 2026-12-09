@@ -143,6 +143,116 @@
       ctx.restore();
     },
 
+    drawObstacles(ctx, obstacles, time) {
+      if (!obstacles) return;
+      ctx.save();
+
+      // Environmental pressure zones
+      if (obstacles.pressureZones) {
+        for (let i = 0; i < obstacles.pressureZones.length; i++) {
+          const pz = obstacles.pressureZones[i];
+          ctx.save();
+          ctx.fillStyle = pz.active ? 'rgba(255, 170, 43, 0.16)' : 'rgba(66, 232, 245, 0.05)';
+          DrawUtils.roundedRect(ctx, pz.x - pz.width / 2, 130, pz.width, 455, 14);
+          ctx.fill();
+          ctx.strokeStyle = pz.active ? 'rgba(255, 170, 43, 0.65)' : 'rgba(66, 232, 245, 0.18)';
+          ctx.setLineDash([8, 6]);
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          if (pz.active) {
+            ctx.fillStyle = COLORS.warning;
+            ctx.font = 'bold 11px Consolas, monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText('PRESSURE SURGE ZONE', pz.x, 152);
+          }
+          ctx.restore();
+        }
+      }
+
+      // Rotating platforms
+      if (obstacles.rotatingPlatforms) {
+        for (let i = 0; i < obstacles.rotatingPlatforms.length; i++) {
+          const rp = obstacles.rotatingPlatforms[i];
+          ctx.save();
+          ctx.translate(rp.cx, rp.cy);
+          ctx.beginPath();
+          ctx.arc(0, 0, rp.radius, 0, Math.PI * 2);
+          ctx.strokeStyle = 'rgba(240, 185, 74, 0.35)';
+          ctx.lineWidth = 6;
+          ctx.stroke();
+
+          ctx.rotate(rp.angle);
+          for (let s = 0; s < 4; s++) {
+            const a = (s * Math.PI) / 2;
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(Math.cos(a) * rp.radius, Math.sin(a) * rp.radius);
+            ctx.strokeStyle = COLORS.bronze;
+            ctx.lineWidth = 5;
+            ctx.stroke();
+          }
+          ctx.beginPath();
+          ctx.arc(0, 0, 14, 0, Math.PI * 2);
+          ctx.fillStyle = COLORS.gold;
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      // Moving steam pipes
+      if (obstacles.movingPipes) {
+        for (let i = 0; i < obstacles.movingPipes.length; i++) {
+          const mp = obstacles.movingPipes[i];
+          ctx.save();
+          DrawUtils.roundedRect(ctx, mp.x - mp.width / 2, mp.y, mp.width, mp.height * 0.45, 6);
+          ctx.fillStyle = COLORS.steelDark;
+          ctx.fill();
+          ctx.strokeStyle = mp.jetActive ? COLORS.warning : COLORS.steelLight;
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          if (mp.jetActive) {
+            const jetGrad = ctx.createLinearGradient(mp.x, mp.y + mp.height * 0.45, mp.x, mp.y + mp.height);
+            jetGrad.addColorStop(0, 'rgba(255, 224, 138, 0.85)');
+            jetGrad.addColorStop(1, 'rgba(255, 77, 90, 0.05)');
+            ctx.fillStyle = jetGrad;
+            ctx.fillRect(mp.x - mp.width * 0.36, mp.y + mp.height * 0.45, mp.width * 0.72, mp.height * 0.55);
+          }
+          ctx.restore();
+        }
+      }
+
+      // Swinging mechanical mallets
+      if (obstacles.mallets) {
+        for (let i = 0; i < obstacles.mallets.length; i++) {
+          const m = obstacles.mallets[i];
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(m.anchorX, m.anchorY, 8, 0, Math.PI * 2);
+          ctx.fillStyle = COLORS.gold;
+          ctx.fill();
+
+          ctx.beginPath();
+          ctx.moveTo(m.anchorX, m.anchorY);
+          ctx.lineTo(m.headX, m.headY);
+          ctx.strokeStyle = m.warning ? COLORS.danger : COLORS.steelLight;
+          ctx.lineWidth = 5;
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.arc(m.headX, m.headY, m.radius, 0, Math.PI * 2);
+          ctx.fillStyle = m.warning ? '#b7323f' : COLORS.bronze;
+          ctx.fill();
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = m.warning ? COLORS.goldBright : COLORS.gold;
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      ctx.restore();
+    },
+
     drawChamber(ctx, chamber, selected, time) {
       const x = chamber.x - chamber.width / 2;
       const y = chamber.y - chamber.height / 2;
@@ -650,6 +760,9 @@
             const p = gp.pipes[i];
             DrawUtils.drawPipe(ctx, p.points, p.width || 12, COLORS.copper, p.active ? time : 0);
           }
+        }
+        if (gp.obstacles) {
+          DrawUtils.drawObstacles(ctx, gp.obstacles, time);
         }
         if (gp.chambers) {
           for (let i = 0; i < gp.chambers.length; i++) {
