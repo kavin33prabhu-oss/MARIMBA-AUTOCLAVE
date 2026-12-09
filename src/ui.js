@@ -1,0 +1,590 @@
+(function (global) {
+  'use strict';
+
+  const MA = (global.MA = global.MA || {});
+
+  const UI = {
+    overlay: null,
+    game: null,
+    elements: {},
+    activeModal: null,
+
+    init(overlay, game) {
+      this.overlay = overlay;
+      this.game = game;
+      this.renderShell();
+    },
+
+    renderShell() {
+      if (!this.overlay) return;
+      this.overlay.innerHTML = '';
+
+      const screenHost = document.createElement('div');
+      screenHost.id = 'ui-screen-host';
+      this.overlay.appendChild(screenHost);
+      this.elements.screenHost = screenHost;
+    },
+
+    onStateChange(nextState, prevState, payload) {
+      this.renderForState(nextState, payload);
+    },
+
+    renderForState(state, payload) {
+      const host = this.elements.screenHost;
+      if (!host || !MA.GameState) return;
+      const S = MA.GameState.STATES;
+      host.innerHTML = '';
+
+      if (state === S.MENU) {
+        host.appendChild(this.buildMainMenu());
+      } else if (state === S.LEVEL_SELECT) {
+        host.appendChild(this.buildLevelSelect());
+      } else if (state === S.HOW_TO_PLAY) {
+        host.appendChild(this.buildHowToPlay());
+      } else if (state === S.SETTINGS) {
+        host.appendChild(this.buildSettings(this._settingsReturnState || S.MENU));
+      } else if (state === S.CREDITS) {
+        host.appendChild(this.buildCredits());
+      } else if (state === S.CONTROLS_INTRO) {
+        host.appendChild(this.buildControlsIntro(payload && payload.levelIndex ? payload.levelIndex : 0));
+      } else if (state === S.PLAYING) {
+        host.appendChild(this.buildGameplayHudBar());
+      } else if (state === S.PAUSED) {
+        host.appendChild(this.buildGameplayHudBar());
+        host.appendChild(this.buildPauseMenu());
+      } else if (state === S.VICTORY) {
+        host.appendChild(this.buildVictoryScreen(payload || {}));
+      } else if (state === S.GAME_OVER) {
+        host.appendChild(this.buildGameOverScreen(payload || {}));
+      } else if (state === S.GRAND_VICTORY) {
+        host.appendChild(this.buildGrandVictoryScreen(payload || {}));
+      }
+    },
+
+    _makeButton(label, cls, onClick) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'ma-btn ' + (cls || '');
+      btn.textContent = label;
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (MA.Audio && typeof MA.Audio.playClick === 'function') {
+          MA.Audio.playClick();
+        }
+        onClick(e);
+      });
+      return btn;
+    },
+
+    buildMainMenu() {
+      const wrap = document.createElement('div');
+      wrap.className = 'ma-screen ma-menu-screen';
+
+      const card = document.createElement('div');
+      card.className = 'ma-menu-card';
+
+      const subtitle = document.createElement('div');
+      subtitle.className = 'ma-eyebrow';
+      subtitle.textContent = 'PROJECT G1607 • PERCUSSION STEAM ADVENTURE';
+
+      const title = document.createElement('h1');
+      title.className = 'ma-title';
+      title.textContent = 'MARIMBA AUTOCLAVE';
+
+      const tagline = document.createElement('p');
+      tagline.className = 'ma-tagline';
+      tagline.textContent =
+        'Command musical steam valves, tame surging pressure chambers, and sterilize sealed trays across ten harmonic amphitheaters.';
+
+      const btnCol = document.createElement('div');
+      btnCol.className = 'ma-menu-buttons';
+
+      const highestUnlocked = MA.Progression ? MA.Progression.data.unlockedLevel : 1;
+      const playLabel = highestUnlocked > 1 ? `Play (Level ${highestUnlocked})` : 'Play';
+
+      btnCol.appendChild(
+        this._makeButton(playLabel, 'ma-btn-primary', () => {
+          this.game.startLevel(highestUnlocked - 1);
+        })
+      );
+      btnCol.appendChild(
+        this._makeButton('Level Selection', 'ma-btn-secondary', () => {
+          MA.GameState.transition(MA.GameState.STATES.LEVEL_SELECT);
+        })
+      );
+      btnCol.appendChild(
+        this._makeButton('How to Play', 'ma-btn-secondary', () => {
+          MA.GameState.transition(MA.GameState.STATES.HOW_TO_PLAY);
+        })
+      );
+      btnCol.appendChild(
+        this._makeButton('Settings', 'ma-btn-secondary', () => {
+          this._settingsReturnState = MA.GameState.STATES.MENU;
+          MA.GameState.transition(MA.GameState.STATES.SETTINGS);
+        })
+      );
+      btnCol.appendChild(
+        this._makeButton('Credits', 'ma-btn-ghost', () => {
+          MA.GameState.transition(MA.GameState.STATES.CREDITS);
+        })
+      );
+
+      card.appendChild(subtitle);
+      card.appendChild(title);
+      card.appendChild(tagline);
+      card.appendChild(btnCol);
+      wrap.appendChild(card);
+      return wrap;
+    },
+
+    buildLevelSelect() {
+      const wrap = document.createElement('div');
+      wrap.className = 'ma-screen ma-panel-screen';
+
+      const panel = document.createElement('div');
+      panel.className = 'ma-panel ma-panel-wide';
+
+      const header = document.createElement('div');
+      header.className = 'ma-panel-header';
+      header.innerHTML = '<h2>SELECT AMPHITHEATER LEVEL</h2><span>10 Progressive Stages</span>';
+      panel.appendChild(header);
+
+      const grid = document.createElement('div');
+      grid.className = 'ma-level-grid';
+
+      const levels = MA.Levels ? MA.Levels.getAll() : [];
+      for (let i = 0; i < levels.length; i++) {
+        const lvl = levels[i];
+        const unlocked = MA.Progression ? MA.Progression.isLevelUnlocked(lvl.number) : lvl.number === 1;
+        const completed = MA.Progression ? MA.Progression.isLevelCompleted(lvl.number) : false;
+        const bestScore = MA.Progression ? MA.Progression.getBestScore(lvl.number) : 0;
+        const bestRank = MA.Progression ? MA.Progression.getBestRank(lvl.number) : null;
+
+        const tile = document.createElement('div');
+        tile.className =
+          'ma-level-tile ' + (unlocked ? (completed ? 'is-completed' : 'is-unlocked') : 'is-locked');
+
+        const topRow = document.createElement('div');
+        topRow.className = 'ma-level-top';
+        topRow.innerHTML = `<span class="ma-lvl-num">LVL ${lvl.number}</span><span class="ma-lvl-badge">${
+          bestRank ? 'RANK ' + bestRank : unlocked ? 'OPEN' : 'LOCKED'
+        }</span>`;
+
+        const nameEl = document.createElement('div');
+        nameEl.className = 'ma-lvl-name';
+        nameEl.textContent = lvl.name;
+
+        const diffEl = document.createElement('div');
+        diffEl.className = 'ma-lvl-diff';
+        diffEl.textContent = lvl.difficulty;
+
+        const scoreEl = document.createElement('div');
+        scoreEl.className = 'ma-lvl-score';
+        scoreEl.textContent = completed ? `Best: ${bestScore} pts` : unlocked ? 'Ready to Play' : 'Complete previous level';
+
+        tile.appendChild(topRow);
+        tile.appendChild(nameEl);
+        tile.appendChild(diffEl);
+        tile.appendChild(scoreEl);
+
+        if (unlocked) {
+          tile.tabIndex = 0;
+          tile.addEventListener('click', () => {
+            this.game.startLevel(lvl.number - 1);
+          });
+        }
+
+        grid.appendChild(tile);
+      }
+
+      panel.appendChild(grid);
+
+      const footer = document.createElement('div');
+      footer.className = 'ma-panel-footer';
+      footer.appendChild(
+        this._makeButton('Back to Main Menu', 'ma-btn-secondary', () => {
+          MA.GameState.transition(MA.GameState.STATES.MENU);
+        })
+      );
+      panel.appendChild(footer);
+
+      wrap.appendChild(panel);
+      return wrap;
+    },
+
+    buildHowToPlay() {
+      const wrap = document.createElement('div');
+      wrap.className = 'ma-screen ma-panel-screen';
+
+      const panel = document.createElement('div');
+      panel.className = 'ma-panel';
+
+      panel.innerHTML = `
+        <div class="ma-panel-header">
+          <h2>HOW TO PLAY</h2>
+          <span>Autoclave Operator Manual</span>
+        </div>
+        <div class="ma-guide-grid">
+          <div class="ma-guide-box">
+            <h3>1. Core Objective</h3>
+            <p>Activate mallet-pitch steam valves to heat each autoclave chamber and hold pressure inside the <strong>green safe zone</strong> until all sealed trays reach 100% sterilization.</p>
+          </div>
+          <div class="ma-guide-box">
+            <h3>2. Pressure & Temperature</h3>
+            <p>Active valves raise pressure and temperature. Too little pressure stalls sterilization; excess pressure risks critical rupture. Press <strong>Q</strong> or click Release to vent excess steam.</p>
+          </div>
+          <div class="ma-guide-box">
+            <h3>3. Keyboard Controls</h3>
+            <p><strong>A / D</strong> or <strong>← / →</strong>: Move operator & select chambers<br/>
+            <strong>W / S</strong> or <strong>↑ / ↓</strong>: Target upper / lower valves<br/>
+            <strong>SPACE / E</strong>: Activate valve &bull; <strong>Q</strong>: Release steam<br/>
+            <strong>ESC</strong>: Pause &bull; <strong>R</strong>: Restart level</p>
+          </div>
+          <div class="ma-guide-box">
+            <h3>4. Mouse & Hazards</h3>
+            <p><strong>Left Click</strong> valves, chamber nodes, or steam vents directly. Keep the <strong>Crystal</strong> centered on tilting beams, avoid moving mallets, and time inputs around <strong>Acoustic Dampeners</strong>.</p>
+          </div>
+        </div>
+      `;
+
+      const footer = document.createElement('div');
+      footer.className = 'ma-panel-footer';
+      footer.appendChild(
+        this._makeButton('Back to Main Menu', 'ma-btn-primary', () => {
+          MA.GameState.transition(MA.GameState.STATES.MENU);
+        })
+      );
+      panel.appendChild(footer);
+      wrap.appendChild(panel);
+      return wrap;
+    },
+
+    buildSettings(returnState) {
+      const wrap = document.createElement('div');
+      wrap.className = 'ma-screen ma-panel-screen';
+
+      const panel = document.createElement('div');
+      panel.className = 'ma-panel ma-panel-narrow';
+
+      const settings = MA.Progression ? MA.Progression.getSettings() : {
+        soundEnabled: true,
+        musicEnabled: true,
+        masterVolume: 0.8,
+        musicVolume: 0.65,
+        sfxVolume: 0.85
+      };
+
+      const header = document.createElement('div');
+      header.className = 'ma-panel-header';
+      header.innerHTML = '<h2>SETTINGS</h2><span>Audio & Controls</span>';
+      panel.appendChild(header);
+
+      const body = document.createElement('div');
+      body.className = 'ma-settings-list';
+
+      const makeToggle = (label, key) => {
+        const row = document.createElement('label');
+        row.className = 'ma-setting-row';
+        const span = document.createElement('span');
+        span.textContent = label;
+        const input = document.createElement('input');
+        input.type = 'checkbox';
+        input.checked = Boolean(settings[key]);
+        input.addEventListener('change', () => {
+          if (MA.Progression) MA.Progression.updateSettings({ [key]: input.checked });
+        });
+        row.appendChild(span);
+        row.appendChild(input);
+        return row;
+      };
+
+      const makeSlider = (label, key) => {
+        const row = document.createElement('label');
+        row.className = 'ma-setting-row';
+        const span = document.createElement('span');
+        span.textContent = label;
+        const right = document.createElement('div');
+        right.className = 'ma-slider-wrap';
+        const input = document.createElement('input');
+        input.type = 'range';
+        input.min = '0';
+        input.max = '100';
+        input.value = String(Math.round((settings[key] || 0) * 100));
+        const val = document.createElement('span');
+        val.className = 'ma-slider-val';
+        val.textContent = input.value + '%';
+        input.addEventListener('input', () => {
+          val.textContent = input.value + '%';
+          if (MA.Progression) MA.Progression.updateSettings({ [key]: Number(input.value) / 100 });
+        });
+        right.appendChild(input);
+        right.appendChild(val);
+        row.appendChild(span);
+        row.appendChild(right);
+        return row;
+      };
+
+      body.appendChild(makeToggle('Sound Effects (ON/OFF)', 'soundEnabled'));
+      body.appendChild(makeToggle('Music & Ambience (ON/OFF)', 'musicEnabled'));
+      body.appendChild(makeSlider('Master Volume', 'masterVolume'));
+      body.appendChild(makeSlider('Music Volume', 'musicVolume'));
+      body.appendChild(makeSlider('Effects Volume', 'sfxVolume'));
+
+      panel.appendChild(body);
+
+      const footer = document.createElement('div');
+      footer.className = 'ma-panel-footer';
+      footer.appendChild(
+        this._makeButton('Done', 'ma-btn-primary', () => {
+          MA.GameState.transition(returnState || MA.GameState.STATES.MENU);
+        })
+      );
+      panel.appendChild(footer);
+      wrap.appendChild(panel);
+      return wrap;
+    },
+
+    buildCredits() {
+      const wrap = document.createElement('div');
+      wrap.className = 'ma-screen ma-panel-screen';
+      const panel = document.createElement('div');
+      panel.className = 'ma-panel ma-panel-narrow';
+      panel.innerHTML = `
+        <div class="ma-panel-header">
+          <h2>CREDITS</h2>
+          <span>Marimba Autoclave — G1607</span>
+        </div>
+        <div class="ma-credits-body">
+          <p><strong>Design & Engineering:</strong> Project G1607 Team</p>
+          <p><strong>Visual Art:</strong> Custom 2D HTML5 Canvas Brass & Percussion Architecture</p>
+          <p><strong>Audio Engine:</strong> Original Procedural Web Audio API Percussion & Steam Synthesizer</p>
+          <p><strong>Technology:</strong> Vanilla HTML5, CSS3, JavaScript (Zero External Assets)</p>
+        </div>
+      `;
+      const footer = document.createElement('div');
+      footer.className = 'ma-panel-footer';
+      footer.appendChild(
+        this._makeButton('Back to Main Menu', 'ma-btn-primary', () => {
+          MA.GameState.transition(MA.GameState.STATES.MENU);
+        })
+      );
+      panel.appendChild(footer);
+      wrap.appendChild(panel);
+      return wrap;
+    },
+
+    buildControlsIntro(levelIndex) {
+      const wrap = document.createElement('div');
+      wrap.className = 'ma-screen ma-panel-screen';
+      const panel = document.createElement('div');
+      panel.className = 'ma-panel ma-panel-narrow';
+      panel.innerHTML = `
+        <div class="ma-panel-header">
+          <h2>OPERATOR BRIEFING</h2>
+          <span>Controls Before Level 1</span>
+        </div>
+        <div class="ma-credits-body">
+          <p><strong>Move / Select:</strong> A / D or Left / Right Arrows (or Click directly)</p>
+          <p><strong>Upper / Lower Valves:</strong> W / S or Up / Down Arrows</p>
+          <p><strong>Activate Valve:</strong> SPACE, E, or Left Click</p>
+          <p><strong>Release Steam:</strong> Q or Click the Steam Vent</p>
+          <p><strong>Pause / Restart:</strong> ESC to Pause &bull; R to Restart</p>
+        </div>
+      `;
+      const footer = document.createElement('div');
+      footer.className = 'ma-panel-footer';
+      footer.appendChild(
+        this._makeButton('Begin First Symphony', 'ma-btn-primary', () => {
+          this.game.startLevel(levelIndex, { skipIntro: true });
+        })
+      );
+      panel.appendChild(footer);
+      wrap.appendChild(panel);
+      return wrap;
+    },
+
+    buildGameplayHudBar() {
+      const hud = document.createElement('div');
+      hud.className = 'ma-hud-top';
+      const meta = MA.Levels ? MA.Levels.getMeta(this.game.currentLevelIndex) : { number: 1, name: 'Level 1' };
+
+      const left = document.createElement('div');
+      left.className = 'ma-hud-group';
+      left.innerHTML = `<span class="ma-hud-pill">LVL ${meta.number}: ${meta.name}</span><span id="hud-score" class="ma-hud-pill">SCORE: 0</span><span id="hud-timer" class="ma-hud-pill">TIME: 00:00</span>`;
+
+      const right = document.createElement('div');
+      right.className = 'ma-hud-group';
+      right.appendChild(
+        this._makeButton('Restart (R)', 'ma-btn-hud', () => {
+          this.game.restartLevel();
+        })
+      );
+      right.appendChild(
+        this._makeButton('Pause (ESC)', 'ma-btn-hud', () => {
+          this.game.pause();
+        })
+      );
+
+      hud.appendChild(left);
+      hud.appendChild(right);
+      return hud;
+    },
+
+    buildPauseMenu() {
+      const wrap = document.createElement('div');
+      wrap.className = 'ma-screen ma-modal-backdrop';
+      const panel = document.createElement('div');
+      panel.className = 'ma-panel ma-panel-narrow';
+
+      const header = document.createElement('div');
+      header.className = 'ma-panel-header';
+      header.innerHTML = '<h2>PAUSED</h2><span>Amphitheater Halted</span>';
+      panel.appendChild(header);
+
+      const btns = document.createElement('div');
+      btns.className = 'ma-menu-buttons';
+      btns.appendChild(this._makeButton('Resume', 'ma-btn-primary', () => this.game.resume()));
+      btns.appendChild(this._makeButton('Restart Level', 'ma-btn-secondary', () => this.game.restartLevel()));
+      btns.appendChild(
+        this._makeButton('Settings', 'ma-btn-secondary', () => {
+          this._settingsReturnState = MA.GameState.STATES.PAUSED;
+          MA.GameState.transition(MA.GameState.STATES.SETTINGS);
+        })
+      );
+      btns.appendChild(
+        this._makeButton('Controls', 'ma-btn-secondary', () => {
+          this.showControlsPopup();
+        })
+      );
+      btns.appendChild(
+        this._makeButton('Main Menu', 'ma-btn-ghost', () => {
+          MA.GameState.transition(MA.GameState.STATES.MENU);
+        })
+      );
+
+      panel.appendChild(btns);
+      wrap.appendChild(panel);
+      return wrap;
+    },
+
+    showControlsPopup() {
+      const host = this.elements.screenHost;
+      if (!host) return;
+      const modal = document.createElement('div');
+      modal.className = 'ma-screen ma-modal-backdrop';
+      const panel = document.createElement('div');
+      panel.className = 'ma-panel ma-panel-narrow';
+      panel.innerHTML = `
+        <div class="ma-panel-header"><h2>CONTROLS</h2><span>Quick Reference</span></div>
+        <div class="ma-credits-body">
+          <p><strong>A / D or Arrows:</strong> Move &amp; Select</p>
+          <p><strong>W / S or Up / Down:</strong> Select Upper / Lower Mechanism</p>
+          <p><strong>SPACE / E / Click:</strong> Activate Steam Valve</p>
+          <p><strong>Q / Click Vent:</strong> Release Excess Pressure</p>
+          <p><strong>ESC:</strong> Pause &bull; <strong>R:</strong> Restart</p>
+        </div>
+      `;
+      const footer = document.createElement('div');
+      footer.className = 'ma-panel-footer';
+      footer.appendChild(
+        this._makeButton('Back', 'ma-btn-primary', () => {
+          modal.remove();
+        })
+      );
+      panel.appendChild(footer);
+      modal.appendChild(panel);
+      host.appendChild(modal);
+    },
+
+    buildVictoryScreen(data) {
+      const wrap = document.createElement('div');
+      wrap.className = 'ma-screen ma-modal-backdrop';
+      const panel = document.createElement('div');
+      panel.className = 'ma-panel ma-panel-narrow';
+      const hasNext = this.game.currentLevelIndex < 9;
+      panel.innerHTML = `
+        <div class="ma-panel-header">
+          <h2>LEVEL COMPLETED</h2>
+          <span>Rank ${data.rank || 'B'}</span>
+        </div>
+        <div class="ma-credits-body">
+          <p><strong>Score:</strong> ${data.score || 0}</p>
+          <p><strong>Time:</strong> ${(data.time || 0).toFixed(1)}s</p>
+        </div>
+      `;
+      const footer = document.createElement('div');
+      footer.className = 'ma-panel-footer';
+      footer.appendChild(this._makeButton('Retry', 'ma-btn-secondary', () => this.game.restartLevel()));
+      if (hasNext) {
+        footer.appendChild(
+          this._makeButton('Next Level', 'ma-btn-primary', () => this.game.startLevel(this.game.currentLevelIndex + 1))
+        );
+      }
+      footer.appendChild(
+        this._makeButton('Level Selection', 'ma-btn-secondary', () =>
+          MA.GameState.transition(MA.GameState.STATES.LEVEL_SELECT)
+        )
+      );
+      footer.appendChild(
+        this._makeButton('Main Menu', 'ma-btn-ghost', () => MA.GameState.transition(MA.GameState.STATES.MENU))
+      );
+      panel.appendChild(footer);
+      wrap.appendChild(panel);
+      return wrap;
+    },
+
+    buildGameOverScreen(data) {
+      const wrap = document.createElement('div');
+      wrap.className = 'ma-screen ma-modal-backdrop';
+      const panel = document.createElement('div');
+      panel.className = 'ma-panel ma-panel-narrow';
+      panel.innerHTML = `
+        <div class="ma-panel-header">
+          <h2>AUTOCLAVE FAILURE</h2>
+          <span>${data.reason || 'System Instability'}</span>
+        </div>
+        <div class="ma-credits-body">
+          <p><strong>Score:</strong> ${data.score || 0}</p>
+        </div>
+      `;
+      const footer = document.createElement('div');
+      footer.className = 'ma-panel-footer';
+      footer.appendChild(this._makeButton('Retry', 'ma-btn-primary', () => this.game.restartLevel()));
+      footer.appendChild(
+        this._makeButton('Main Menu', 'ma-btn-ghost', () => MA.GameState.transition(MA.GameState.STATES.MENU))
+      );
+      panel.appendChild(footer);
+      wrap.appendChild(panel);
+      return wrap;
+    },
+
+    buildGrandVictoryScreen(data) {
+      const wrap = document.createElement('div');
+      wrap.className = 'ma-screen ma-modal-backdrop';
+      const panel = document.createElement('div');
+      panel.className = 'ma-panel';
+      panel.innerHTML = `
+        <div class="ma-panel-header">
+          <h2>THE GRAND MARIMBA IS RESTORED!</h2>
+          <span>All 10 Amphitheaters Stabilized</span>
+        </div>
+        <div class="ma-credits-body">
+          <p><strong>Final Score:</strong> ${data.score || 0}</p>
+          <p><strong>Completed Levels:</strong> ${data.completedLevels || 10} / 10</p>
+          <p><strong>Overall Performance Rating:</strong> ${data.overallRank || 'S'}</p>
+        </div>
+      `;
+      const footer = document.createElement('div');
+      footer.className = 'ma-panel-footer';
+      footer.appendChild(this._makeButton('Replay Finale', 'ma-btn-secondary', () => this.game.restartLevel()));
+      footer.appendChild(
+        this._makeButton('Main Menu', 'ma-btn-primary', () => MA.GameState.transition(MA.GameState.STATES.MENU))
+      );
+      panel.appendChild(footer);
+      wrap.appendChild(panel);
+      return wrap;
+    }
+  };
+
+  MA.UI = UI;
+})(window);

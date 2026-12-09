@@ -362,21 +362,59 @@
       if (snapshot && typeof snapshot.customDraw === 'function') {
         snapshot.customDraw(ctx, DrawUtils, COLORS, time);
       } else {
-        // Foundation stage centerpiece preview
+        // Animated amphitheater centerpiece for menu & navigation screens
         DrawUtils.drawPipe(
           ctx,
           [
-            { x: 240, y: 588 },
-            { x: 240, y: 360 },
-            { x: 640, y: 360 },
-            { x: 1040, y: 360 },
-            { x: 1040, y: 588 }
+            { x: 180, y: 588 },
+            { x: 180, y: 340 },
+            { x: 640, y: 340 },
+            { x: 1100, y: 340 },
+            { x: 1100, y: 588 }
           ],
           16,
           COLORS.copper,
           time
         );
-        DrawUtils.drawGauge(ctx, 640, 360, 48, 52 + Math.sin(time * 2) * 14, 0, 100, 35, 75, 'STEAM');
+
+        // Animated hanging mallets
+        for (let m = 0; m < 4; m++) {
+          const anchorX = 250 + m * 260;
+          const swing = Math.sin(time * 2.1 + m * 1.1) * 0.25;
+          ctx.save();
+          ctx.translate(anchorX, 120);
+          ctx.rotate(swing);
+          ctx.strokeStyle = COLORS.bronzeLight;
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(0, 95);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(0, 102, 13, 0, Math.PI * 2);
+          ctx.fillStyle = COLORS.gold;
+          ctx.fill();
+          ctx.strokeStyle = COLORS.bronzeDark;
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Animated steam puffs from side gauges
+        for (let s = 0; s < 5; s++) {
+          const life = (time * 0.65 + s * 0.2) % 1;
+          const alpha = (1 - life) * 0.35;
+          ctx.beginPath();
+          ctx.arc(180 + Math.sin(life * 5 + s) * 12, 330 - life * 110, 10 + life * 18, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(242, 246, 250, ${alpha})`;
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(1100 + Math.cos(life * 5 + s) * 12, 330 - life * 110, 10 + life * 18, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        DrawUtils.drawGauge(ctx, 180, 340, 36, 48 + Math.sin(time * 1.7) * 18, 0, 100, 35, 75, 'IN');
+        DrawUtils.drawGauge(ctx, 1100, 340, 36, 56 + Math.cos(time * 1.9) * 16, 0, 100, 35, 75, 'OUT');
       }
 
       ctx.restore();
