@@ -956,6 +956,28 @@
         }
         if (gp.operator) {
           DrawUtils.drawOperator(ctx, gp.operator, time);
+          if (gp.obstacles && ((gp.obstacles.mallets && gp.obstacles.mallets.length) || (gp.obstacles.movingPipes && gp.obstacles.movingPipes.length))) {
+            // Hull integrity bar near bottom-left
+            ctx.save();
+            const hullFrac = clamp((gp.operator.maxDamage - gp.operator.damage) / gp.operator.maxDamage, 0, 1);
+            DrawUtils.roundedRect(ctx, 22, 632, 165, 22, 7);
+            ctx.fillStyle = 'rgba(18, 10, 28, 0.85)';
+            ctx.fill();
+            ctx.fillStyle = hullFrac > 0.45 ? COLORS.success : COLORS.danger;
+            if (hullFrac > 0.01) {
+              DrawUtils.roundedRect(ctx, 25, 635, 159 * hullFrac, 16, 5);
+              ctx.fill();
+            }
+            ctx.strokeStyle = COLORS.gold;
+            ctx.lineWidth = 1.4;
+            DrawUtils.roundedRect(ctx, 22, 632, 165, 22, 7);
+            ctx.stroke();
+            ctx.fillStyle = COLORS.steam;
+            ctx.font = 'bold 10px Consolas, monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText(`HULL: ${Math.round(hullFrac * 100)}%`, 104, 647);
+            ctx.restore();
+          }
         }
         if (gp.particles) {
           DrawUtils.drawParticles(ctx, gp.particles);

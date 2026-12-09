@@ -573,6 +573,82 @@
           [1, 2]
         ]
       };
+    } else if (idx === 7) {
+      // LEVEL 8: The Rotating Pressure Vault — rotating platforms, moving steam pipes, pressure zones, crystal payload
+      config.timeTarget = 125;
+      config.hasCrystal = true;
+      config.theme = {
+        bgTop: '#191020',
+        bgMid: '#351b30',
+        bgFloor: '#180d17',
+        stageGlow: 'rgba(255, 170, 43, 0.18)'
+      };
+      config.objectiveText =
+        'The Rotating Pressure Vault: Trigger rotating valves in their lower window, dodge moving steam pipes, counter pressure surges, and balance the crystal!';
+      config.chambers = [
+        AE.createChamber({
+          index: 0,
+          id: 'VLT-L',
+          name: 'Vault West',
+          x: 280,
+          y: 255,
+          width: 180,
+          initialPressure: 34,
+          safeMin: 40,
+          safeMax: 74,
+          naturalDecayRate: 4.4,
+          initialTemp: 88,
+          targetTemp: 118,
+          requiredCycles: 1,
+          cycleDuration: 7.0
+        }),
+        AE.createChamber({
+          index: 1,
+          id: 'VLT-R',
+          name: 'Vault East',
+          x: 1000,
+          y: 255,
+          width: 180,
+          initialPressure: 34,
+          safeMin: 40,
+          safeMax: 74,
+          naturalDecayRate: 4.4,
+          initialTemp: 88,
+          targetTemp: 118,
+          requiredCycles: 1,
+          cycleDuration: 7.0
+        })
+      ];
+      config.valves = [
+        AE.createValve({ id: 'V1', pitch: 'D4', x: 280, y: 465, tier: 'upper', chamberIndex: 0, pressureContribution: 12, heatContribution: 13 }),
+        AE.createValve({ id: 'V2', pitch: 'F4', x: 400, y: 465, tier: 'lower', chamberIndex: 0, pressureContribution: 10, heatContribution: 11 }),
+        AE.createValve({ id: 'V3', pitch: 'A4', x: 880, y: 465, tier: 'lower', chamberIndex: 1, pressureContribution: 10, heatContribution: 11 }),
+        AE.createValve({ id: 'V4', pitch: 'C5', x: 1000, y: 465, tier: 'upper', chamberIndex: 1, pressureContribution: 12, heatContribution: 13 })
+      ];
+      config.pipes = [
+        { points: [{ x: 340, y: 430 }, { x: 280, y: 340 }], valveIndex: 0 },
+        { points: [{ x: 940, y: 430 }, { x: 1000, y: 340 }], valveIndex: 2 }
+      ];
+      config.crystalConfig = {
+        cx: 640,
+        cy: 165,
+        beamWidth: 310,
+        steamTorque: 0.36,
+        driftAmp: 0.16
+      };
+      config.obstacleConfig = {
+        rotatingPlatforms: [
+          { cx: 340, cy: 430, radius: 78, speed: 0.72, phase: 0, valveIndices: [0, 1] },
+          { cx: 940, cy: 430, radius: 78, speed: -0.72, phase: 1.5, valveIndices: [2, 3] }
+        ],
+        movingPipes: [
+          { x: 640, y: 445, width: 34, height: 140, rangeX: 170, speed: 1.35, phase: 0.4, damage: 20 }
+        ],
+        pressureZones: [
+          { x: 280, y: 255, width: 230, chamberIndex: 0, period: 8.5, phase: 0, biasAmount: 6.5 },
+          { x: 1000, y: 255, width: 230, chamberIndex: 1, period: 8.5, phase: 4.2, biasAmount: 6.5 }
+        ]
+      };
     }
 
     return config;
