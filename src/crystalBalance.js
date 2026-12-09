@@ -42,29 +42,29 @@
         valveTorque += side * state.steamTorque;
       }
 
-      // Operator subtle counterweight when moving on left/right side of stage
+      // Operator counterweight when moving on left/right side of stage
       let operatorTorque = 0;
       if (operator) {
-        const opSide = (operator.x - state.cx) / 480;
-        operatorTorque = opSide * 0.24;
+        const opSide = (operator.x - state.cx) / 420;
+        operatorTorque = opSide * 0.42;
       }
 
       // Gentle harmonic steam vibration on the beam
       const harmonicTorque = Math.sin(time * state.driftFreq) * state.driftAmp;
 
-      // Crystal weight also pulls the beam slightly toward the side it is on
-      const weightTorque = state.crystalOffset * 0.35;
+      // Crystal weight pulls the beam gently toward the side it is on
+      const weightTorque = state.crystalOffset * 0.24;
 
       // Restoring spring keeps beam controllable
-      const springTorque = -state.angle * 1.45;
+      const springTorque = -state.angle * 2.15;
 
       const angularAccel = valveTorque + operatorTorque + harmonicTorque + weightTorque + springTorque;
-      state.angularVel = (state.angularVel + angularAccel * dt) * 0.94;
+      state.angularVel = (state.angularVel + angularAccel * dt) * 0.92;
       state.angle = Math.max(-state.maxAngle, Math.min(state.maxAngle, state.angle + state.angularVel * dt));
 
       // Gravity slides crystal along the tilted beam
       const slideAccel = Math.sin(state.angle) * state.gravityAccel;
-      state.crystalVel = (state.crystalVel + slideAccel * dt) * 0.965;
+      state.crystalVel = (state.crystalVel + slideAccel * dt) * 0.955;
       state.crystalOffset += state.crystalVel * dt;
 
       const absOffset = Math.abs(state.crystalOffset);

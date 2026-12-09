@@ -59,7 +59,7 @@
             MA.UI.onStateChange(next, prev, payload);
           }
         });
-        MA.GameState.transition(MA.GameState.STATES.MENU);
+        MA.GameState.transition(MA.GameState.STATES.MENU, { initial: true });
       }
 
       this.startLoop();

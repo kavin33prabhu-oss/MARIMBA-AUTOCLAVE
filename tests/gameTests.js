@@ -1,0 +1,97 @@
+(function (global) {
+  'use strict';
+
+  const MA = (global.MA = global.MA || {});
+
+  function runGameTests(assert) {
+    // 1. GameState transitions
+    MA.GameState.reset();
+    assert.equal(MA.GameState.current, MA.GameState.STATES.MENU, 'GameState starts in MENU');
+    assert.ok(MA.GameState.transition(MA.GameState.STATES.LEVEL_SELECT), 'Transition to LEVEL_SELECT succeeds');
+    assert.ok(MA.GameState.transition(MA.GameState.STATES.PLAYING), 'Transition to PLAYING succeeds');
+    assert.ok(MA.GameState.transition(MA.GameState.STATES.PAUSED), 'Transition to PAUSED succeeds');
+    assert.ok(!MA.GameState.transition('INVALID_STATE'), 'Invalid state transition is rejected');
+    MA.GameState.reset();
+
+    // 2. Scoring system rules & non-negativity
+    const tracker = MA.Scoring.createTracker();
+    MA.Scoring.applyPressureInstability(tracker);
+    assert.equal(tracker.score, 0, 'Score never becomes negative after penalty');
+
+    MA.Scoring.awardCycle(tracker);
+    MA.Scoring.awardPerfectPressure(tracker);
+    assert.equal(tracker.score, 650, 'Cycle (+500) + Perfect Pressure (+150) = 650');
+
+    MA.Scoring.applyCollisionPenalty(tracker);
+    assert.equal(tracker.score, 575, 'Collision penalty subtracts 75 points');
+
+    const cleanTracker = MA.Scoring.createTracker();
+    MA.Scoring.awardCycle(cleanTracker);
+    MA.Scoring.awardPerfectPressure(cleanTracker);
+    const result = MA.Scoring.finalizeLevel(cleanTracker, {
+      elapsed: 30,
+      timeTarget: 60,
+      hasCrystal: true,
+      restarted: false,
+      totalCycles: 1
+    });
+    assert.ok(result.score >= 1350, 'Clean crystal run receives full bonuses');
+    assert.equal(result.rank, 'S', 'Exceptional clean run earns S rank');
+
+    // 3. Progression save/load/unlock persistence
+    MA.Progression.resetProgress();
+    assert.ok(MA.Progression.isLevelUnlocked(1), 'Level 1 unlocked by default');
+    assert.ok(!MA.Progression.isLevelUnlocked(2), 'Level 2 locked initially');
+
+    MA.Progression.recordLevelCompletion(1, 1150, 'A', 42.3);
+    assert.ok(MA.Progression.isLevelUnlocked(2), 'Completing Level 1 unlocks Level 2');
+    assert.equal(MA.Progression.getBestScore(1), 1150, 'Best score persisted for Level 1');
+    assert.equal(MA.Progression.getBestRank(1), 'A', 'Best rank persisted for Level 1');
+
+    // Reload from localStorage
+    MA.Progression.load();
+    assert.equal(MA.Progression.getBestScore(1), 1150, 'Best score survives localStorage reload');
+    assert.ok(MA.Progression.isLevelUnlocked(2), 'Unlock state survives localStorage reload');
+
+    // Settings update
+    MA.Progression.updateSettings({ masterVolume: 0.55, soundEnabled: false });
+    MA.Progression.load();
+    assert.equal(MA.Progression.getSettings().masterVolume, 0.55, 'Master volume persists');
+    assert.equal(MA.Progression.getSettings().soundEnabled, false, 'Sound toggle persists');
+    MA.Progression.updateSettings({ masterVolume: 0.8, soundEnabled: true });
+    MA.Progression.resetProgress();
+
+    // 4. UI Overlay & State Integration
+    const mockCanvas = document.createElement('canvas');
+    mockCanvas.width = 1280;
+    mockCanvas.height = 720;
+    const mockOverlay = document.createElement('div');
+    MA.UI.init(mockOverlay, MA.Game);
+    MA.UI.renderForState(MA.GameState.STATES.MENU);
+    assert.ok(Boolean(mockOverlay.querySelector('.ma-title')), 'Main Menu renders MARIMBA AUTOCLAVE title');
+    assert.equal(mockOverlay.querySelectorAll('.ma-btn').length, 5, 'Main Menu renders all 5 navigation buttons');
+
+    MA.UI.renderForState(MA.GameState.STATES.LEVEL_SELECT);
+    assert.equal(mockOverlay.querySelectorAll('.ma-level-tile').length, 10, 'Level Selection displays all 10 levels');
+    assert.equal(mockOverlay.querySelectorAll('.ma-level-tile.is-unlocked').length, 1, 'Only Level 1 is unlocked initially');
+
+    MA.UI.renderForState(MA.GameState.STATES.PLAYING);
+    assert.ok(Boolean(mockOverlay.querySelector('#hud-score')), 'Gameplay HUD renders score pill');
+    assert.ok(Boolean(mockOverlay.querySelector('#hud-timer')), 'Gameplay HUD renders timer pill');
+
+    MA.UI.renderForState(MA.GameState.STATES.GRAND_VICTORY, {
+      score: 9999,
+      levelScore: 1500,
+      completedLevels: 10,
+      totalTime: 245.5,
+      overallRank: 'S'
+    });
+    assert.ok(
+      mockOverlay.textContent.indexOf('THE GRAND MARIMBA IS RESTORED!') !== -1,
+      'Grand Victory screen shows restoration banner'
+    );
+  }
+
+  MA.Tests = MA.Tests || {};
+  MA.Tests.runGameTests = runGameTests;
+})(window);

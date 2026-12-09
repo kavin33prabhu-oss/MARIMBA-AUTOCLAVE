@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Marimba Autoclave — Automated Test Runner</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: #140c1c;
+      color: #f2f6fa;
+      margin: 24px;
+    }
+    h1 { color: #ffd97d; }
+    .summary {
+      padding: 12px 16px;
+      border-radius: 8px;
+      margin-bottom: 16px;
+      font-weight: 700;
+    }
+    .pass { background: rgba(69, 224, 138, 0.16); border: 1px solid #45e08a; color: #45e08a; }
+    .fail { background: rgba(255, 77, 90, 0.18); border: 1px solid #ff4d5a; color: #ff4d5a; }
+    ul { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+    li { padding: 6px 10px; border-radius: 6px; background: rgba(255, 255, 255, 0.04); font-size: 13px; }
+    li.ok { border-left: 4px solid #45e08a; }
+    li.err { border-left: 4px solid #ff4d5a; color: #ff9ea6; }
+  </style>
+</head>
+<body>
+  <h1>Marimba Autoclave — Test Suite</h1>
+  <div id="test-summary" class="summary">Running tests...</div>
+  <ul id="test-list"></ul>
+
+  <script src="../src/gameState.js"></script>
+  <script src="../src/progression.js"></script>
+  <script src="../src/audio.js"></script>
+  <script src="../src/levels.js"></script>
+  <script src="../src/physics.js"></script>
+  <script src="../src/collision.js"></script>
+  <script src="../src/obstacles.js"></script>
+  <script src="../src/crystalBalance.js"></script>
+  <script src="../src/acousticDampener.js"></script>
+  <script src="../src/autoclave.js"></script>
+  <script src="../src/pressureSystem.js"></script>
+  <script src="../src/temperatureSystem.js"></script>
+  <script src="../src/sterilization.js"></script>
+  <script src="../src/scoring.js"></script>
+  <script src="../src/input.js"></script>
+  <script src="../src/renderer.js"></script>
+  <script src="../src/ui.js"></script>
+  <script src="../src/game.js"></script>
+
+  <script src="gameTests.js"></script>
+  <script src="mechanicsTests.js"></script>
+  <script src="levelTests.js"></script>
+  <script>
+    (function () {
+      const results = [];
+      let passed = 0;
+      let failed = 0;
+
+      const assert = {
+        ok(cond, msg) {
+          if (cond) {
+            passed++;
+            results.push({ ok: true, msg });
+          } else {
+            failed++;
+            results.push({ ok: false, msg });
+          }
+        },
+        equal(actual, expected, msg) {
+          if (actual === expected) {
+            passed++;
+            results.push({ ok: true, msg });
+          } else {
+            failed++;
+            results.push({ ok: false, msg: msg + ' (expected ' + expected + ', got ' + actual + ')' });
+          }
+        }
+      };
+
+      try {
+        MA.Tests.runGameTests(assert);
+        MA.Tests.runMechanicsTests(assert);
+        MA.Tests.runLevelTests(assert);
+      } catch (err) {
+        failed++;
+        results.push({ ok: false, msg: 'Uncaught test error: ' + err.message });
+      }
+
+      const summaryEl = document.getElementById('test-summary');
+      summaryEl.textContent = 'Total: ' + (passed + failed) + ' | Passed: ' + passed + ' | Failed: ' + failed;
+      summaryEl.className = 'summary ' + (failed === 0 ? 'pass' : 'fail');
+
+      const listEl = document.getElementById('test-list');
+      results.forEach(function (r) {
+        const li = document.createElement('li');
+        li.className = r.ok ? 'ok' : 'err';
+        li.textContent = (r.ok ? '[PASS] ' : '[FAIL] ') + r.msg;
+        listEl.appendChild(li);
+      });
+
+      window.__TEST_RESULTS__ = { passed, failed, total: passed + failed, results };
+    })();
+  </script>
+</body>
+</html>

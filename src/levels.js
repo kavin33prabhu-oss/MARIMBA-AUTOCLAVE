@@ -764,8 +764,8 @@
         cx: 640,
         cy: 152,
         beamWidth: 285,
-        steamTorque: 0.34,
-        driftAmp: 0.14
+        steamTorque: 0.22,
+        driftAmp: 0.1
       };
       config.dampenerConfig = {
         nodes: [
@@ -906,8 +906,8 @@
         cx: 640,
         cy: 148,
         beamWidth: 295,
-        steamTorque: 0.36,
-        driftAmp: 0.16
+        steamTorque: 0.17,
+        driftAmp: 0.1
       };
       config.dampenerConfig = {
         nodes: [
