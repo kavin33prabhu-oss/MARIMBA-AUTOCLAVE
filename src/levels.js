@@ -359,6 +359,70 @@
           { valveIndex: 2, rangeX: 70, rangeY: 16, speed: 1.45, phase: 1.9, windowWidth: 0.78 }
         ]
       };
+    } else if (idx === 4) {
+      // LEVEL 5: Crystal on the Beam — fragile crystal payload + tilting balance beam
+      config.timeTarget = 95;
+      config.hasCrystal = true;
+      config.theme = {
+        bgTop: '#0d1b29',
+        bgMid: '#182f46',
+        bgFloor: '#111a26',
+        stageGlow: 'rgba(66, 232, 245, 0.2)'
+      };
+      config.objectiveText =
+        'Crystal on the Beam: Balance active left/right valves & operator position so the resonant crystal stays inside the green safe beam zone!';
+      config.chambers = [
+        AE.createChamber({
+          index: 0,
+          id: 'B1',
+          name: 'Harmonic Balance Left',
+          x: 340,
+          y: 315,
+          initialPressure: 32,
+          safeMin: 40,
+          safeMax: 74,
+          naturalDecayRate: 4.5,
+          initialTemp: 86,
+          targetTemp: 118,
+          requiredCycles: 1,
+          cycleDuration: 7.0
+        }),
+        AE.createChamber({
+          index: 1,
+          id: 'B2',
+          name: 'Harmonic Balance Right',
+          x: 940,
+          y: 315,
+          initialPressure: 32,
+          safeMin: 40,
+          safeMax: 74,
+          naturalDecayRate: 4.5,
+          initialTemp: 86,
+          targetTemp: 118,
+          requiredCycles: 1,
+          cycleDuration: 7.0
+        })
+      ];
+      config.valves = [
+        AE.createValve({ id: 'V1', pitch: 'C4', x: 200, y: 450, tier: 'upper', chamberIndex: 0, pressureContribution: 12, heatContribution: 13 }),
+        AE.createValve({ id: 'V2', pitch: 'E4', x: 475, y: 450, tier: 'lower', chamberIndex: 0, pressureContribution: 10, heatContribution: 11 }),
+        AE.createValve({ id: 'V3', pitch: 'G4', x: 805, y: 450, tier: 'lower', chamberIndex: 1, pressureContribution: 10, heatContribution: 11 }),
+        AE.createValve({ id: 'V4', pitch: 'C5', x: 1080, y: 450, tier: 'upper', chamberIndex: 1, pressureContribution: 12, heatContribution: 13 })
+      ];
+      config.pipes = [
+        { points: [{ x: 200, y: 450 }, { x: 200, y: 315 }, { x: 245, y: 315 }], valveIndex: 0 },
+        { points: [{ x: 475, y: 450 }, { x: 340, y: 450 }, { x: 340, y: 400 }], valveIndex: 1 },
+        { points: [{ x: 805, y: 450 }, { x: 940, y: 450 }, { x: 940, y: 400 }], valveIndex: 2 },
+        { points: [{ x: 1080, y: 450 }, { x: 1080, y: 315 }, { x: 1035, y: 315 }], valveIndex: 3 },
+        { points: [{ x: 435, y: 270 }, { x: 640, y: 210 }, { x: 845, y: 270 }], valveIndex: 1 }
+      ];
+      config.crystalConfig = {
+        cx: 640,
+        cy: 175,
+        beamWidth: 340,
+        steamTorque: 0.42,
+        driftAmp: 0.14
+      };
     }
 
     return config;

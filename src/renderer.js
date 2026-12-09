@@ -143,6 +143,93 @@
       ctx.restore();
     },
 
+    drawCrystalBeam(ctx, crystal, time) {
+      if (!crystal) return;
+      ctx.save();
+      const halfW = crystal.beamWidth / 2;
+
+      // Fulcrum pedestal
+      ctx.beginPath();
+      ctx.moveTo(crystal.cx - 26, crystal.cy + 36);
+      ctx.lineTo(crystal.cx, crystal.cy + 4);
+      ctx.lineTo(crystal.cx + 26, crystal.cy + 36);
+      ctx.closePath();
+      ctx.fillStyle = COLORS.bronzeDark;
+      ctx.fill();
+      ctx.strokeStyle = COLORS.gold;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.translate(crystal.cx, crystal.cy);
+      ctx.rotate(crystal.angle);
+
+      // Safe zone indicator strip
+      const safeHalf = halfW * crystal.safeZone;
+      ctx.fillStyle = 'rgba(69, 224, 138, 0.25)';
+      ctx.fillRect(-safeHalf, -9, safeHalf * 2, 18);
+
+      // Danger endcaps
+      ctx.fillStyle = 'rgba(255, 77, 90, 0.32)';
+      ctx.fillRect(-halfW, -9, halfW - safeHalf, 18);
+      ctx.fillRect(safeHalf, -9, halfW - safeHalf, 18);
+
+      // Brass balance beam
+      DrawUtils.roundedRect(ctx, -halfW, -7, crystal.beamWidth, 14, 6);
+      ctx.fillStyle = COLORS.bronzeLight;
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = crystal.warningActive ? COLORS.danger : COLORS.goldBright;
+      ctx.stroke();
+
+      // Glowing resonant crystal payload
+      const cX = crystal.crystalOffset * halfW;
+      const cY = -24;
+      ctx.save();
+      ctx.translate(cX, cY);
+      const pulse = 1 + Math.sin(time * 5) * 0.05;
+      ctx.scale(pulse, pulse);
+
+      // Glow aura
+      ctx.beginPath();
+      ctx.arc(0, 0, 26, 0, Math.PI * 2);
+      ctx.fillStyle = crystal.warningActive ? 'rgba(255, 77, 90, 0.26)' : 'rgba(66, 232, 245, 0.24)';
+      ctx.fill();
+
+      // Crystal diamond polygon
+      ctx.beginPath();
+      ctx.moveTo(0, -20);
+      ctx.lineTo(14, -3);
+      ctx.lineTo(9, 17);
+      ctx.lineTo(-9, 17);
+      ctx.lineTo(-14, -3);
+      ctx.closePath();
+      const grad = ctx.createLinearGradient(-12, -20, 12, 17);
+      grad.addColorStop(0, '#c6fbff');
+      grad.addColorStop(0.5, crystal.warningActive ? COLORS.warning : COLORS.cyan);
+      grad.addColorStop(1, '#1c6d9c');
+      ctx.fillStyle = grad;
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = COLORS.steam;
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.restore();
+
+      // Stability label above beam
+      ctx.save();
+      const stability = Math.max(0, Math.round((1 - Math.min(1, Math.abs(crystal.crystalOffset))) * 100));
+      ctx.fillStyle = crystal.warningActive ? COLORS.danger : COLORS.cyan;
+      ctx.font = 'bold 12px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        crystal.warningActive ? `CRYSTAL UNSTABLE! (${stability}%)` : `CRYSTAL STABILITY: ${stability}%`,
+        crystal.cx,
+        crystal.cy - 54
+      );
+      ctx.restore();
+    },
+
     drawObstacles(ctx, obstacles, time) {
       if (!obstacles) return;
       ctx.save();
@@ -760,6 +847,9 @@
             const p = gp.pipes[i];
             DrawUtils.drawPipe(ctx, p.points, p.width || 12, COLORS.copper, p.active ? time : 0);
           }
+        }
+        if (gp.crystal) {
+          DrawUtils.drawCrystalBeam(ctx, gp.crystal, time);
         }
         if (gp.obstacles) {
           DrawUtils.drawObstacles(ctx, gp.obstacles, time);

@@ -74,7 +74,9 @@
         timeTarget: built ? built.timeTarget : 75,
         timeLimit: built ? built.timeLimit : null,
         hasCrystal: built ? built.hasCrystal : false,
-        crystal: null,
+        crystal: built && built.crystalConfig && MA.CrystalBalance
+          ? MA.CrystalBalance.createState(built.crystalConfig)
+          : null,
         dampeners: null,
         obstacles: built && built.obstacleConfig && MA.Obstacles
           ? MA.Obstacles.createState(built.obstacleConfig)
@@ -262,6 +264,20 @@
         }
       }
       let warningText = '';
+
+      if (gp.crystal && MA.CrystalBalance) {
+        const cRes = MA.CrystalBalance.update(gp.crystal, gp.valves, gp.operator, dt, this.levelTime);
+        if (cRes.warningTriggered && gp.scoring && MA.Scoring) {
+          MA.Scoring.applyCrystalWarning(gp.scoring);
+        }
+        if (gp.crystal.warningActive && !warningText) {
+          warningText = 'CRYSTAL TILTING! BALANCE VALVES OR POSITION';
+        }
+        if (cRes.fallen) {
+          this.triggerGameOver('The fragile resonant crystal fell off the balance beam.');
+          return;
+        }
+      }
 
       if (gp.obstacles && MA.Obstacles) {
         const obsRes = MA.Obstacles.update(
