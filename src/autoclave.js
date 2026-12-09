@@ -71,7 +71,8 @@
       completedCycles: 0,
       sterilizationProgress: 0,
       cycleDuration: config.cycleDuration != null ? config.cycleDuration : 7.5,
-      sterilized: false,
+      sterilized: Boolean(config.isAuxiliary),
+      isAuxiliary: Boolean(config.isAuxiliary),
       lockedUntilOrder: Boolean(config.lockedUntilOrder),
       perfectPressureTimer: 0
     };

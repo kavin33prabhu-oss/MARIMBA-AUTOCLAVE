@@ -57,34 +57,28 @@
       if (this.particles) this.particles.clear();
       if (this.stepper) this.stepper.reset();
 
-      const chambers = AE
-        ? [AE.createChamber({ index: 0, id: 'C1', name: 'Primary Chamber', x: 640, y: 290 })]
-        : [];
-
-      const valves = AE
-        ? [
-            AE.createValve({ id: 'V1', label: 'V1', pitch: 'C4', x: 380, y: 420, tier: 'upper', chamberIndex: 0 }),
-            AE.createValve({ id: 'V2', label: 'V2', pitch: 'G4', x: 900, y: 420, tier: 'upper', chamberIndex: 0 })
-          ]
-        : [];
-
-      const pipes = [
-        { points: [{ x: 380, y: 420 }, { x: 380, y: 290 }, { x: 545, y: 290 }], active: false },
-        { points: [{ x: 900, y: 420 }, { x: 900, y: 290 }, { x: 735, y: 290 }], active: false }
-      ];
+      const built = MA.Levels && typeof MA.Levels.buildLevel === 'function'
+        ? MA.Levels.buildLevel(levelIndex)
+        : null;
 
       this.gameplay = {
         levelIndex,
-        chambers,
-        valves,
-        pipes,
+        levelTheme: built ? built.theme : {},
+        chambers: built ? built.chambers : [],
+        valves: built ? built.valves : [],
+        pipes: built ? built.pipes : [],
         operator: AE ? AE.createOperator(640) : null,
         particles: this.particles,
         scoring: MA.Scoring ? MA.Scoring.createTracker() : null,
-        sequentialMode: false,
-        timeTarget: 75,
-        timeLimit: null,
-        hasCrystal: false
+        sequentialMode: built ? built.sequentialMode : false,
+        timeTarget: built ? built.timeTarget : 75,
+        timeLimit: built ? built.timeLimit : null,
+        hasCrystal: built ? built.hasCrystal : false,
+        crystal: null,
+        dampeners: null,
+        obstacles: null,
+        sharedManifold: null,
+        objectiveText: built ? built.objectiveText : ''
       };
     },
 
@@ -260,7 +254,9 @@
       }
       if (gp.pipes) {
         for (let i = 0; i < gp.pipes.length; i++) {
-          gp.pipes[i].active = Boolean(gp.valves[i] && gp.valves[i].active);
+          const p = gp.pipes[i];
+          const vIdx = p.valveIndex != null ? p.valveIndex : i;
+          p.active = Boolean(gp.valves[vIdx] && gp.valves[vIdx].active);
         }
       }
       let warningText = '';
@@ -398,6 +394,7 @@
           elapsed: this.elapsed,
           state: MA.GameState ? MA.GameState.current : 'MENU',
           levelIndex: this.currentLevelIndex,
+          levelTheme: isPlayOrPaused && this.gameplay ? this.gameplay.levelTheme : null,
           gameplay: isPlayOrPaused ? this.gameplay : null
         });
       }

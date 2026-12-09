@@ -246,7 +246,11 @@
 
       ctx.fillStyle = COLORS.goldBright;
       ctx.font = 'bold 11px Segoe UI, sans-serif';
-      const cycleText = chamber.sterilized
+      const cycleText = chamber.isAuxiliary
+        ? `${chamber.id}: AUX NODE`
+        : chamber.lockedUntilOrder
+        ? `${chamber.id}: SEQUENCE LOCK`
+        : chamber.sterilized
         ? `${chamber.id}: STERILIZED`
         : `${chamber.id} • Tray ${Math.min(chamber.completedCycles + 1, chamber.requiredCycles)}/${chamber.requiredCycles}`;
       ctx.fillText(cycleText, chamber.x, y + 18);
@@ -666,6 +670,20 @@
         }
         if (gp.particles) {
           DrawUtils.drawParticles(ctx, gp.particles);
+        }
+        if (gp.objectiveText) {
+          ctx.save();
+          DrawUtils.roundedRect(ctx, 210, 626, 860, 36, 10);
+          ctx.fillStyle = 'rgba(18, 10, 28, 0.85)';
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(240, 185, 74, 0.45)';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+          ctx.fillStyle = COLORS.goldBright;
+          ctx.font = '600 13px Segoe UI, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(gp.objectiveText, 640, 649);
+          ctx.restore();
         }
       } else {
         // Animated amphitheater centerpiece for menu & navigation screens
