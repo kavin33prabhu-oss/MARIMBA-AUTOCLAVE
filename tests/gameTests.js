@@ -147,6 +147,23 @@
     assert.equal(MA.Progression.getBestScore(1), 1200, 'Checkpoint data does not corrupt saved Progression');
     MA.Checkpoint.clearAll();
 
+    // Achievements unlocking & persistence
+    MA.Progression.resetProgress();
+    assert.equal(MA.Achievements.getUnlockedCount(), 0, 'Achievements start locked after reset');
+    const mockTracker = MA.Scoring.createTracker();
+    mockTracker.perfectPressureAwardedCount = 1;
+    for (let lvl = 1; lvl <= 8; lvl++) {
+      MA.Progression.recordLevelCompletion(lvl, 1300, 'S', 20);
+      MA.Achievements.evaluateOnLevelComplete(lvl, { rank: 'S' }, mockTracker, lvl === 5);
+    }
+    assert.ok(MA.Achievements.isUnlocked('first_victory'), 'First Victory achievement unlocked');
+    assert.ok(MA.Achievements.isUnlocked('crystal_collector'), 'Crystal Collector achievement unlocked');
+    assert.ok(MA.Achievements.isUnlocked('perfect_pressure'), 'Perfect Pressure achievement unlocked');
+    assert.ok(MA.Achievements.isUnlocked('rhythm_master'), 'Rhythm Master achievement unlocked');
+    assert.ok(MA.Achievements.isUnlocked('eight_level_champion'), 'Eight-Level Champion achievement unlocked');
+    MA.Progression.load();
+    assert.ok(MA.Achievements.isUnlocked('eight_level_champion'), 'Achievements persist across localStorage reload');
+
     MA.Progression.resetProgress();
 
     // 4. UI Overlay & State Integration
@@ -157,7 +174,10 @@
     MA.UI.init(mockOverlay, MA.Game);
     MA.UI.renderForState(MA.GameState.STATES.MENU);
     assert.ok(Boolean(mockOverlay.querySelector('.ma-title')), 'Main Menu renders MARIMBA AUTOCLAVE title');
-    assert.equal(mockOverlay.querySelectorAll('.ma-btn').length, 5, 'Main Menu renders all 5 navigation buttons');
+    assert.equal(mockOverlay.querySelectorAll('.ma-btn').length, 6, 'Main Menu renders all 6 navigation buttons');
+
+    MA.UI.renderForState(MA.GameState.STATES.ACHIEVEMENTS);
+    assert.equal(mockOverlay.querySelectorAll('.ma-ach-card').length, 6, 'Achievements screen renders all 6 badges');
 
     MA.UI.renderForState(MA.GameState.STATES.LEVEL_SELECT);
     assert.equal(mockOverlay.querySelectorAll('.ma-level-tile').length, 10, 'Level Selection displays all 10 levels');

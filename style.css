@@ -230,6 +230,81 @@ body {
   z-index: 30;
 }
 
+.ma-ach-card {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(240, 185, 74, 0.28);
+  background: rgba(20, 12, 30, 0.78);
+}
+
+.ma-ach-card.is-unlocked {
+  border-color: var(--success);
+  background: linear-gradient(150deg, rgba(28, 56, 46, 0.6), rgba(22, 14, 34, 0.9));
+}
+
+.ma-ach-card.is-locked {
+  opacity: 0.56;
+}
+
+.ma-ach-icon {
+  font-size: 26px;
+  min-width: 34px;
+  text-align: center;
+}
+
+.ma-ach-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--gold-bright);
+}
+
+.ma-ach-desc {
+  font-size: 12px;
+  color: #d6cae4;
+  margin: 2px 0;
+}
+
+.ma-ach-reward {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--cyan-glow);
+}
+
+.ma-ach-toast {
+  position: absolute;
+  top: 56px;
+  right: 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  background: linear-gradient(160deg, rgba(32, 58, 48, 0.96), rgba(20, 12, 34, 0.96));
+  border: 2px solid var(--success);
+  border-radius: 12px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.7);
+  z-index: 35;
+}
+
+.ma-ach-toast-icon {
+  font-size: 24px;
+}
+
+.ma-ach-toast-eyebrow {
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  color: var(--success);
+  font-weight: 700;
+}
+
+.ma-ach-toast-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--gold-bright);
+}
+
 .ma-menu-card {
   width: min(560px, 92%);
   text-align: center;

@@ -43,6 +43,8 @@
         host.appendChild(this.buildHowToPlay());
       } else if (state === S.SETTINGS) {
         host.appendChild(this.buildSettings(this._settingsReturnState || S.MENU));
+      } else if (state === S.ACHIEVEMENTS) {
+        host.appendChild(this.buildAchievementsScreen());
       } else if (state === S.CREDITS) {
         host.appendChild(this.buildCredits());
       } else if (state === S.CONTROLS_INTRO) {
@@ -127,6 +129,11 @@
         this._makeButton('Settings', 'ma-btn-secondary', () => {
           this._settingsReturnState = MA.GameState.STATES.MENU;
           MA.GameState.transition(MA.GameState.STATES.SETTINGS);
+        })
+      );
+      btnCol.appendChild(
+        this._makeButton('Achievements', 'ma-btn-secondary', () => {
+          MA.GameState.transition(MA.GameState.STATES.ACHIEVEMENTS);
         })
       );
       btnCol.appendChild(
@@ -457,6 +464,68 @@
       panel.appendChild(footer);
       wrap.appendChild(panel);
       return wrap;
+    },
+
+    buildAchievementsScreen() {
+      const wrap = document.createElement('div');
+      wrap.className = 'ma-screen ma-panel-screen';
+      const panel = document.createElement('div');
+      panel.className = 'ma-panel ma-panel-scrollable';
+
+      const catalog = MA.Achievements ? MA.Achievements.getCatalog() : [];
+      const unlockedCount = MA.Achievements ? MA.Achievements.getUnlockedCount() : 0;
+
+      const header = document.createElement('div');
+      header.className = 'ma-panel-header';
+      header.innerHTML = `<h2>ACHIEVEMENTS &amp; REWARDS</h2><span>Unlocked: ${unlockedCount} / ${catalog.length}</span>`;
+      panel.appendChild(header);
+
+      const grid = document.createElement('div');
+      grid.className = 'ma-guide-grid';
+      for (let i = 0; i < catalog.length; i++) {
+        const ach = catalog[i];
+        const unlocked = MA.Achievements ? MA.Achievements.isUnlocked(ach.id) : false;
+        const card = document.createElement('div');
+        card.className = 'ma-ach-card ' + (unlocked ? 'is-unlocked' : 'is-locked');
+        card.innerHTML = `
+          <div class="ma-ach-icon">${unlocked ? ach.icon : '🔒'}</div>
+          <div class="ma-ach-body">
+            <div class="ma-ach-title">${ach.title}</div>
+            <div class="ma-ach-desc">${ach.description}</div>
+            <div class="ma-ach-reward">${unlocked ? 'UNLOCKED • ' + ach.reward : ach.reward}</div>
+          </div>
+        `;
+        grid.appendChild(card);
+      }
+      panel.appendChild(grid);
+
+      const footer = document.createElement('div');
+      footer.className = 'ma-panel-footer';
+      footer.appendChild(
+        this._makeButton('Back to Main Menu', 'ma-btn-primary', () => {
+          MA.GameState.transition(MA.GameState.STATES.MENU);
+        })
+      );
+      panel.appendChild(footer);
+      wrap.appendChild(panel);
+      return wrap;
+    },
+
+    showAchievementNotification(ach) {
+      if (!this.overlay || !ach) return;
+      const banner = document.createElement('div');
+      banner.className = 'ma-ach-toast';
+      banner.innerHTML = `
+        <span class="ma-ach-toast-icon">${ach.icon}</span>
+        <div>
+          <div class="ma-ach-toast-eyebrow">ACHIEVEMENT UNLOCKED!</div>
+          <div class="ma-ach-toast-title">${ach.title} (${ach.reward})</div>
+        </div>
+      `;
+      this.overlay.appendChild(banner);
+      global.setTimeout(() => {
+        banner.remove();
+      }, 3600);
     },
 
     buildCredits() {

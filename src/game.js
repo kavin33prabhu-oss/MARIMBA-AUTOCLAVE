@@ -400,6 +400,9 @@
           }
           if (sRes.perfectHold && gp.scoring && MA.Scoring) {
             MA.Scoring.awardPerfectPressure(gp.scoring);
+            if (MA.Achievements && typeof MA.Achievements.evaluateOnPerfectPressure === 'function') {
+              MA.Achievements.evaluateOnPerfectPressure();
+            }
           }
           if (!gp.chambers[i].sterilized && gp.chambers[i].sterilizationProgress >= 0.5 && !gp._midCheckpointSaved) {
             gp._midCheckpointSaved = true;
@@ -464,6 +467,9 @@
       }
       if (MA.Progression) {
         MA.Progression.recordLevelCompletion(levelNum, summary.score, summary.rank, summary.time);
+      }
+      if (MA.Achievements && typeof MA.Achievements.evaluateOnLevelComplete === 'function') {
+        MA.Achievements.evaluateOnLevelComplete(levelNum, summary, gp.scoring, Boolean(gp.hasCrystal));
       }
       if (MA.Audio && typeof MA.Audio.playVictory === 'function') {
         MA.Audio.playVictory();

@@ -11,6 +11,7 @@
     bestTimes: {},
     controlsSeen: false,
     seenTutorials: {},
+    achievements: {},
     settings: {
       soundEnabled: true,
       musicEnabled: true,
@@ -44,6 +45,7 @@
           bestTimes: parsed.bestTimes && typeof parsed.bestTimes === 'object' ? parsed.bestTimes : {},
           controlsSeen: Boolean(parsed.controlsSeen),
           seenTutorials: parsed.seenTutorials && typeof parsed.seenTutorials === 'object' ? parsed.seenTutorials : {},
+          achievements: parsed.achievements && typeof parsed.achievements === 'object' ? parsed.achievements : {},
           settings: Object.assign({}, DEFAULT_DATA.settings, parsed.settings || {})
         };
       } catch (err) {
@@ -155,6 +157,16 @@
       this.data.controlsSeen = false;
       this.data.seenTutorials = {};
       this.save();
+    },
+
+    unlockAchievement(id) {
+      if (!this.data.achievements || typeof this.data.achievements !== 'object') {
+        this.data.achievements = {};
+      }
+      if (!this.data.achievements[id]) {
+        this.data.achievements[id] = { unlockedAt: Date.now() };
+        this.save();
+      }
     },
 
     getTotalBestScore() {
