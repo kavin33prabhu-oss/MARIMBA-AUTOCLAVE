@@ -99,6 +99,54 @@
     MA.Tutorial.startLevel(0);
     assert.equal(MA.Tutorial.activeHint.id, 'l1_activate_valve', 'Replay Tutorials re-enables hints');
 
+    // Checkpoint & Safe Recovery tests
+    MA.Progression.resetProgress();
+    MA.Progression.recordLevelCompletion(1, 1200, 'S', 25.0);
+    MA.Checkpoint.clearAll();
+
+    const builtL5 = MA.Levels.buildLevel(4);
+    const gpSim = {
+      levelIndex: 4,
+      chambers: builtL5.chambers,
+      valves: builtL5.valves,
+      operator: MA.AutoclaveEntities.createOperator(520),
+      crystal: MA.CrystalBalance.createState(builtL5.crystalConfig),
+      scoring: MA.Scoring.createTracker()
+    };
+    gpSim.chambers[0].sterilized = true;
+    gpSim.chambers[0].completedCycles = 1;
+    gpSim.chambers[1].pressure = 96; // dangerously high at save moment
+    gpSim.chambers[1].temperature = 165; // overheating at save moment
+    gpSim.crystal.crystalOffset = 0.9; // near edge
+    gpSim.operator.damage = 80;
+    gpSim.scoring.score = 650;
+
+    MA.Checkpoint.saveFromGameplay(gpSim, 42.5);
+    assert.ok(MA.Checkpoint.hasCheckpoint(4), 'Checkpoint saved for Level 5');
+
+    // Restore into a fresh level build and verify safe stabilization
+    const freshL5 = MA.Levels.buildLevel(4);
+    const gpRestored = {
+      levelIndex: 4,
+      chambers: freshL5.chambers,
+      valves: freshL5.valves,
+      operator: MA.AutoclaveEntities.createOperator(640),
+      crystal: MA.CrystalBalance.createState(freshL5.crystalConfig),
+      scoring: MA.Scoring.createTracker()
+    };
+    const restoredTime = MA.Checkpoint.restoreIntoGameplay(gpRestored);
+    assert.equal(restoredTime, 42.5, 'Restored checkpoint preserves level time');
+    assert.ok(gpRestored.chambers[0].sterilized, 'Restored checkpoint preserves completed chamber');
+    assert.ok(
+      gpRestored.chambers[1].pressure >= gpRestored.chambers[1].safeMin &&
+        gpRestored.chambers[1].pressure <= gpRestored.chambers[1].safeMax,
+      'Restored chamber pressure is clamped inside safe range'
+    );
+    assert.ok(Math.abs(gpRestored.crystal.crystalOffset) <= 0.3, 'Restored crystal is stabilized near beam center');
+    assert.equal(gpRestored.scoring.score, 650, 'Restored checkpoint preserves earned score');
+    assert.equal(MA.Progression.getBestScore(1), 1200, 'Checkpoint data does not corrupt saved Progression');
+    MA.Checkpoint.clearAll();
+
     MA.Progression.resetProgress();
 
     // 4. UI Overlay & State Integration

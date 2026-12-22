@@ -834,7 +834,14 @@
       `;
       const footer = document.createElement('div');
       footer.className = 'ma-panel-footer';
-      footer.appendChild(this._makeButton('Retry', 'ma-btn-primary', () => this.game.restartLevel()));
+      if (data.hasCheckpoint && typeof this.game.retryFromCheckpoint === 'function') {
+        footer.appendChild(
+          this._makeButton('Retry from Checkpoint', 'ma-btn-primary', () => this.game.retryFromCheckpoint())
+        );
+        footer.appendChild(this._makeButton('Restart Level', 'ma-btn-secondary', () => this.game.restartLevel()));
+      } else {
+        footer.appendChild(this._makeButton('Retry', 'ma-btn-primary', () => this.game.restartLevel()));
+      }
       footer.appendChild(
         this._makeButton('Main Menu', 'ma-btn-ghost', () => MA.GameState.transition(MA.GameState.STATES.MENU))
       );

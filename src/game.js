@@ -147,6 +147,18 @@
 
       this.setupLevelState(levelIndex);
 
+      if (options.fromCheckpoint && MA.Checkpoint && MA.Checkpoint.hasCheckpoint(levelIndex)) {
+        const restoredTime = MA.Checkpoint.restoreIntoGameplay(this.gameplay);
+        if (restoredTime != null) {
+          this.levelTime = restoredTime;
+        }
+        if (MA.UI && typeof MA.UI.showToastNotification === 'function') {
+          MA.UI.showToastNotification('Checkpoint Restored — Systems Stabilized');
+        }
+      } else if (options.isRestart && MA.Checkpoint) {
+        MA.Checkpoint.clear(levelIndex);
+      }
+
       if (MA.Tutorial && typeof MA.Tutorial.startLevel === 'function') {
         MA.Tutorial.startLevel(levelIndex);
       }
@@ -177,6 +189,10 @@
 
     restartLevel() {
       this.startLevel(this.currentLevelIndex, { isRestart: true, skipIntro: true });
+    },
+
+    retryFromCheckpoint() {
+      this.startLevel(this.currentLevelIndex, { fromCheckpoint: true, isRestart: true, skipIntro: true });
     },
 
     handleGlobalInput() {
@@ -373,18 +389,29 @@
       }
       if (MA.SterilizationSystem && gp.chambers) {
         MA.SterilizationSystem.updateSequentialLocks(gp.chambers, gp.sequentialMode);
+        let milestoneReached = false;
         for (let i = 0; i < gp.chambers.length; i++) {
           const sRes = MA.SterilizationSystem.updateChamber(gp.chambers[i], dt, gp.particles);
-          if (sRes.cycleCompleted && gp.scoring && MA.Scoring) {
-            MA.Scoring.awardCycle(gp.scoring);
+          if (sRes.cycleCompleted) {
+            milestoneReached = true;
+            if (gp.scoring && MA.Scoring) {
+              MA.Scoring.awardCycle(gp.scoring);
+            }
           }
           if (sRes.perfectHold && gp.scoring && MA.Scoring) {
             MA.Scoring.awardPerfectPressure(gp.scoring);
+          }
+          if (!gp.chambers[i].sterilized && gp.chambers[i].sterilizationProgress >= 0.5 && !gp._midCheckpointSaved) {
+            gp._midCheckpointSaved = true;
+            milestoneReached = true;
           }
         }
         if (MA.SterilizationSystem.areAllSterilized(gp.chambers)) {
           this.triggerVictory();
           return;
+        }
+        if (milestoneReached && MA.Checkpoint) {
+          MA.Checkpoint.saveFromGameplay(gp, this.levelTime);
         }
       }
 
@@ -432,6 +459,9 @@
         : { score: 500, rank: 'B', bonuses: [], time: this.levelTime };
 
       const levelNum = this.currentLevelIndex + 1;
+      if (MA.Checkpoint) {
+        MA.Checkpoint.clear(this.currentLevelIndex);
+      }
       if (MA.Progression) {
         MA.Progression.recordLevelCompletion(levelNum, summary.score, summary.rank, summary.time);
       }
@@ -460,11 +490,12 @@
       const gp = this.gameplay;
       if (!MA.GameState) return;
       const score = gp && gp.scoring ? gp.scoring.score : 0;
+      const hasCheckpoint = Boolean(MA.Checkpoint && MA.Checkpoint.hasCheckpoint(this.currentLevelIndex));
       if (MA.Audio && typeof MA.Audio.playGameOver === 'function') {
         MA.Audio.playGameOver();
       }
       if (MA.Input) MA.Input.clearAll();
-      MA.GameState.transition(MA.GameState.STATES.GAME_OVER, { reason, score });
+      MA.GameState.transition(MA.GameState.STATES.GAME_OVER, { reason, score, hasCheckpoint });
     },
 
     update(dt) {
