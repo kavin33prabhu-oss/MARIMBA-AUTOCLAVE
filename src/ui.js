@@ -49,6 +49,10 @@
         host.appendChild(this.buildControlsIntro(payload && payload.levelIndex ? payload.levelIndex : 0));
       } else if (state === S.PLAYING) {
         host.appendChild(this.buildGameplayHudBar());
+        host.appendChild(this.buildTutorialBannerShell());
+        if (MA.Tutorial && MA.Tutorial.activeHint) {
+          this.updateTutorialBanner(MA.Tutorial.activeHint);
+        }
         const touchBar = this.buildTouchControls();
         if (touchBar) host.appendChild(touchBar);
       } else if (state === S.PAUSED) {
@@ -252,6 +256,14 @@
       const footer = document.createElement('div');
       footer.className = 'ma-panel-footer';
       footer.appendChild(
+        this._makeButton('Replay Tutorials', 'ma-btn-secondary', () => {
+          if (MA.Tutorial && typeof MA.Tutorial.replayAll === 'function') {
+            MA.Tutorial.replayAll();
+          }
+          this.game.startLevel(0);
+        })
+      );
+      footer.appendChild(
         this._makeButton('Back to Main Menu', 'ma-btn-primary', () => {
           MA.GameState.transition(MA.GameState.STATES.MENU);
         })
@@ -394,6 +406,14 @@
       const footer = document.createElement('div');
       footer.className = 'ma-panel-footer';
       footer.appendChild(
+        this._makeButton('Replay Tutorials', 'ma-btn-secondary', () => {
+          if (MA.Tutorial && typeof MA.Tutorial.replayAll === 'function') {
+            MA.Tutorial.replayAll();
+          }
+          this.showToastNotification('Tutorials reset — mechanic hints will appear as you play.');
+        })
+      );
+      footer.appendChild(
         this._makeButton('Reset Defaults', 'ma-btn-ghost', () => {
           if (MA.Progression && typeof MA.Progression.resetSettings === 'function') {
             MA.Progression.resetSettings();
@@ -430,6 +450,14 @@
       `;
       const footer = document.createElement('div');
       footer.className = 'ma-panel-footer';
+      footer.appendChild(
+        this._makeButton('Replay Tutorials', 'ma-btn-secondary', () => {
+          if (MA.Tutorial && typeof MA.Tutorial.replayAll === 'function') {
+            MA.Tutorial.replayAll();
+          }
+          this.game.startLevel(0);
+        })
+      );
       footer.appendChild(
         this._makeButton('Back to Main Menu', 'ma-btn-primary', () => {
           MA.GameState.transition(MA.GameState.STATES.MENU);
@@ -468,6 +496,59 @@
       panel.appendChild(footer);
       wrap.appendChild(panel);
       return wrap;
+    },
+
+    buildTutorialBannerShell() {
+      const box = document.createElement('div');
+      box.id = 'tutorial-banner';
+      box.className = 'ma-tutorial-banner';
+      box.style.display = 'none';
+
+      const content = document.createElement('div');
+      content.className = 'ma-tutorial-content';
+      const title = document.createElement('div');
+      title.id = 'tutorial-title';
+      title.className = 'ma-tutorial-title';
+      const text = document.createElement('div');
+      text.id = 'tutorial-text';
+      text.className = 'ma-tutorial-text';
+      content.appendChild(title);
+      content.appendChild(text);
+
+      const dismissBtn = this._makeButton('Got It', 'ma-btn-hud ma-btn-primary', () => {
+        if (MA.Tutorial) {
+          MA.Tutorial.dismissCurrent(this.game.currentLevelIndex);
+        }
+      });
+
+      box.appendChild(content);
+      box.appendChild(dismissBtn);
+      return box;
+    },
+
+    updateTutorialBanner(hint) {
+      const box = document.getElementById('tutorial-banner');
+      if (!box) return;
+      if (!hint) {
+        box.style.display = 'none';
+        return;
+      }
+      const title = document.getElementById('tutorial-title');
+      const text = document.getElementById('tutorial-text');
+      if (title) title.textContent = hint.title;
+      if (text) text.textContent = hint.text;
+      box.style.display = 'flex';
+    },
+
+    showToastNotification(message) {
+      if (!this.overlay) return;
+      const toast = document.createElement('div');
+      toast.className = 'ma-toast';
+      toast.textContent = message;
+      this.overlay.appendChild(toast);
+      global.setTimeout(() => {
+        toast.remove();
+      }, 2800);
     },
 
     buildTouchControls() {

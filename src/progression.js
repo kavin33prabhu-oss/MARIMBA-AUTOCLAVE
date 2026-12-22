@@ -10,6 +10,7 @@
     bestRanks: {},
     bestTimes: {},
     controlsSeen: false,
+    seenTutorials: {},
     settings: {
       soundEnabled: true,
       musicEnabled: true,
@@ -42,6 +43,7 @@
           bestRanks: parsed.bestRanks && typeof parsed.bestRanks === 'object' ? parsed.bestRanks : {},
           bestTimes: parsed.bestTimes && typeof parsed.bestTimes === 'object' ? parsed.bestTimes : {},
           controlsSeen: Boolean(parsed.controlsSeen),
+          seenTutorials: parsed.seenTutorials && typeof parsed.seenTutorials === 'object' ? parsed.seenTutorials : {},
           settings: Object.assign({}, DEFAULT_DATA.settings, parsed.settings || {})
         };
       } catch (err) {
@@ -134,6 +136,24 @@
 
     markControlsSeen() {
       this.data.controlsSeen = true;
+      this.save();
+    },
+
+    hasSeenTutorial(id) {
+      return Boolean(this.data.seenTutorials && this.data.seenTutorials[id]);
+    },
+
+    markTutorialSeen(id) {
+      if (!this.data.seenTutorials || typeof this.data.seenTutorials !== 'object') {
+        this.data.seenTutorials = {};
+      }
+      this.data.seenTutorials[id] = true;
+      this.save();
+    },
+
+    resetTutorials() {
+      this.data.controlsSeen = false;
+      this.data.seenTutorials = {};
       this.save();
     },
 

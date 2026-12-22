@@ -83,6 +83,22 @@
 
     MA.Progression.resetSettings();
     assert.equal(MA.Progression.getSettings().graphicsQuality, 'high', 'Reset settings restores defaults');
+
+    // Interactive Tutorial progression & replay
+    MA.Tutorial.replayAll();
+    MA.Tutorial.startLevel(0);
+    assert.ok(Boolean(MA.Tutorial.activeHint), 'Level 1 shows initial interactive valve tutorial');
+    assert.equal(MA.Tutorial.activeHint.id, 'l1_activate_valve', 'First hint targets valve activation');
+    MA.Tutorial.dismissCurrent(0);
+    assert.equal(MA.Tutorial.activeHint.id, 'l1_sterilize_safe', 'Dismissing step 1 advances to step 2');
+    MA.Tutorial.dismissCurrent(0);
+    assert.equal(MA.Tutorial.activeHint, null, 'Seen tutorials do not repeat after dismissal');
+    MA.Tutorial.startLevel(0);
+    assert.equal(MA.Tutorial.activeHint, null, 'Re-entering level does not repeat seen tutorials');
+    MA.Tutorial.replayAll();
+    MA.Tutorial.startLevel(0);
+    assert.equal(MA.Tutorial.activeHint.id, 'l1_activate_valve', 'Replay Tutorials re-enables hints');
+
     MA.Progression.resetProgress();
 
     // 4. UI Overlay & State Integration

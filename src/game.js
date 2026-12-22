@@ -147,6 +147,9 @@
 
       this.setupLevelState(levelIndex);
 
+      if (MA.Tutorial && typeof MA.Tutorial.startLevel === 'function') {
+        MA.Tutorial.startLevel(levelIndex);
+      }
       if (MA.Renderer && typeof MA.Renderer.triggerTransition === 'function') {
         MA.Renderer.triggerTransition();
       }
@@ -394,6 +397,10 @@
         gp.particles.update(dt);
       }
 
+      if (MA.Tutorial && typeof MA.Tutorial.update === 'function') {
+        MA.Tutorial.update(gp, dt);
+      }
+
       if (MA.UI && typeof MA.UI.updateHud === 'function') {
         const curScore = gp.scoring ? gp.scoring.score : 0;
         const activeChamber =
@@ -401,6 +408,9 @@
             ? gp.chambers[gp.operator.selectedChamberIndex].id
             : '--';
         MA.UI.updateHud(curScore, this.levelTime, gp.timeLimit, warningText, activeChamber);
+        if (typeof MA.UI.updateTutorialBanner === 'function') {
+          MA.UI.updateTutorialBanner(MA.Tutorial ? MA.Tutorial.activeHint : null);
+        }
       }
     },
 

@@ -1049,6 +1049,31 @@
         if (gp.particles) {
           DrawUtils.drawParticles(ctx, gp.particles);
         }
+        if (MA.Tutorial && MA.Tutorial.activeHint) {
+          const pt = MA.Tutorial.getTargetPoint(gp);
+          if (pt) {
+            ctx.save();
+            const pulse = 1 + Math.sin(time * 5.5) * 0.12;
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, pt.r * pulse, 0, Math.PI * 2);
+            ctx.strokeStyle = COLORS.cyan;
+            ctx.lineWidth = 3;
+            ctx.setLineDash([8, 6]);
+            ctx.lineDashOffset = -time * 24;
+            ctx.stroke();
+
+            // Floating downward arrow indicator above target
+            const ay = pt.y - pt.r - 16 + Math.sin(time * 6) * 4;
+            ctx.beginPath();
+            ctx.moveTo(pt.x, ay + 10);
+            ctx.lineTo(pt.x - 8, ay);
+            ctx.lineTo(pt.x + 8, ay);
+            ctx.closePath();
+            ctx.fillStyle = COLORS.goldBright;
+            ctx.fill();
+            ctx.restore();
+          }
+        }
         if (gp.objectiveText) {
           ctx.save();
           DrawUtils.roundedRect(ctx, 210, 626, 860, 36, 10);
