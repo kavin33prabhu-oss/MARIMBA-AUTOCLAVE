@@ -221,6 +221,21 @@
     MA.Game.resume();
     assert.ok(MA.GameState.is(MA.GameState.STATES.PLAYING), 'Game resumes to PLAYING');
 
+    // Save system reliability: corrupted primary recovers from backup
+    MA.Progression.resetProgress();
+    MA.Progression.recordLevelCompletion(1, 1450, 'S', 22.4);
+    localStorage.setItem('marimba_autoclave_save_v1', '{CORRUPT_JSON');
+    MA.Progression.load();
+    assert.equal(MA.Progression.getBestScore(1), 1450, 'Corrupted primary save recovers best score from backup');
+    assert.equal(MA.Progression.getBestRank(1), 'S', 'Corrupted primary save recovers rank from backup');
+
+    // Missing save data falls back cleanly to defaults
+    localStorage.removeItem('marimba_autoclave_save_v1');
+    localStorage.removeItem('marimba_autoclave_save_v1_backup');
+    MA.Progression.load();
+    assert.equal(MA.Progression.data.unlockedLevel, 1, 'Missing save data initializes safely to Level 1');
+    MA.Progression.resetProgress();
+
     MA.UI.renderForState(MA.GameState.STATES.GRAND_VICTORY, {
       score: 9999,
       levelScore: 1500,

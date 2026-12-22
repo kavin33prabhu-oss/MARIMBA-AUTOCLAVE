@@ -3,6 +3,7 @@
 
   const MA = (global.MA = global.MA || {});
   const STORAGE_KEY = 'marimba_autoclave_save_v1';
+  const BACKUP_STORAGE_KEY = 'marimba_autoclave_save_v1_backup';
 
   const DEFAULT_DATA = {
     unlockedLevel: 1,
@@ -30,33 +31,112 @@
   const Progression = {
     data: JSON.parse(JSON.stringify(DEFAULT_DATA)),
 
-    load() {
-      try {
-        const raw = global.localStorage.getItem(STORAGE_KEY);
-        if (!raw) {
-          this.data = JSON.parse(JSON.stringify(DEFAULT_DATA));
-          return this.data;
-        }
-        const parsed = JSON.parse(raw);
-        this.data = {
-          unlockedLevel: Math.max(1, Math.min(10, Number(parsed.unlockedLevel) || 1)),
-          bestScores: parsed.bestScores && typeof parsed.bestScores === 'object' ? parsed.bestScores : {},
-          bestRanks: parsed.bestRanks && typeof parsed.bestRanks === 'object' ? parsed.bestRanks : {},
-          bestTimes: parsed.bestTimes && typeof parsed.bestTimes === 'object' ? parsed.bestTimes : {},
-          controlsSeen: Boolean(parsed.controlsSeen),
-          seenTutorials: parsed.seenTutorials && typeof parsed.seenTutorials === 'object' ? parsed.seenTutorials : {},
-          achievements: parsed.achievements && typeof parsed.achievements === 'object' ? parsed.achievements : {},
-          settings: Object.assign({}, DEFAULT_DATA.settings, parsed.settings || {})
-        };
-      } catch (err) {
-        this.data = JSON.parse(JSON.stringify(DEFAULT_DATA));
+    _sanitize(parsed) {
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        return null;
       }
+
+      const cleanScores = {};
+      if (parsed.bestScores && typeof parsed.bestScores === 'object' && !Array.isArray(parsed.bestScores)) {
+        Object.keys(parsed.bestScores).forEach((k) => {
+          const val = Number(parsed.bestScores[k]);
+          if (Number.isFinite(val) && val >= 0) cleanScores[k] = Math.round(val);
+        });
+      }
+
+      const cleanRanks = {};
+      if (parsed.bestRanks && typeof parsed.bestRanks === 'object' && !Array.isArray(parsed.bestRanks)) {
+        Object.keys(parsed.bestRanks).forEach((k) => {
+          const r = parsed.bestRanks[k];
+          if (RANK_ORDER[r]) cleanRanks[k] = r;
+        });
+      }
+
+      const cleanTimes = {};
+      if (parsed.bestTimes && typeof parsed.bestTimes === 'object' && !Array.isArray(parsed.bestTimes)) {
+        Object.keys(parsed.bestTimes).forEach((k) => {
+          const t = Number(parsed.bestTimes[k]);
+          if (Number.isFinite(t) && t >= 0) cleanTimes[k] = Math.round(t * 10) / 10;
+        });
+      }
+
+      const rawSettings =
+        parsed.settings && typeof parsed.settings === 'object' && !Array.isArray(parsed.settings)
+          ? parsed.settings
+          : {};
+      const clamp01 = (v, fallback) => {
+        const n = Number(v);
+        return Number.isFinite(n) ? Math.max(0, Math.min(1, n)) : fallback;
+      };
+      const cleanSettings = {
+        soundEnabled: rawSettings.soundEnabled !== undefined ? Boolean(rawSettings.soundEnabled) : DEFAULT_DATA.settings.soundEnabled,
+        musicEnabled: rawSettings.musicEnabled !== undefined ? Boolean(rawSettings.musicEnabled) : DEFAULT_DATA.settings.musicEnabled,
+        masterVolume: clamp01(rawSettings.masterVolume, DEFAULT_DATA.settings.masterVolume),
+        musicVolume: clamp01(rawSettings.musicVolume, DEFAULT_DATA.settings.musicVolume),
+        sfxVolume: clamp01(rawSettings.sfxVolume, DEFAULT_DATA.settings.sfxVolume),
+        graphicsQuality: ['low', 'medium', 'high'].includes(rawSettings.graphicsQuality)
+          ? rawSettings.graphicsQuality
+          : DEFAULT_DATA.settings.graphicsQuality,
+        controlScheme: ['both', 'wasd', 'arrows'].includes(rawSettings.controlScheme)
+          ? rawSettings.controlScheme
+          : DEFAULT_DATA.settings.controlScheme,
+        moveSensitivity: Number.isFinite(Number(rawSettings.moveSensitivity))
+          ? Math.max(0.5, Math.min(1.5, Number(rawSettings.moveSensitivity)))
+          : DEFAULT_DATA.settings.moveSensitivity,
+        touchControls: ['auto', 'on', 'off'].includes(rawSettings.touchControls)
+          ? rawSettings.touchControls
+          : DEFAULT_DATA.settings.touchControls
+      };
+
+      return {
+        unlockedLevel: Math.max(1, Math.min(10, Math.floor(Number(parsed.unlockedLevel) || 1))),
+        bestScores: cleanScores,
+        bestRanks: cleanRanks,
+        bestTimes: cleanTimes,
+        controlsSeen: Boolean(parsed.controlsSeen),
+        seenTutorials:
+          parsed.seenTutorials && typeof parsed.seenTutorials === 'object' && !Array.isArray(parsed.seenTutorials)
+            ? parsed.seenTutorials
+            : {},
+        achievements:
+          parsed.achievements && typeof parsed.achievements === 'object' && !Array.isArray(parsed.achievements)
+            ? parsed.achievements
+            : {},
+        settings: cleanSettings
+      };
+    },
+
+    _tryReadKey(key) {
+      try {
+        const raw = global.localStorage.getItem(key);
+        if (!raw) return null;
+        return this._sanitize(JSON.parse(raw));
+      } catch (err) {
+        return null;
+      }
+    },
+
+    load() {
+      const primary = this._tryReadKey(STORAGE_KEY);
+      if (primary) {
+        this.data = primary;
+        return this.data;
+      }
+      const backup = this._tryReadKey(BACKUP_STORAGE_KEY);
+      if (backup) {
+        this.data = backup;
+        this.save();
+        return this.data;
+      }
+      this.data = JSON.parse(JSON.stringify(DEFAULT_DATA));
       return this.data;
     },
 
     save() {
       try {
-        global.localStorage.setItem(STORAGE_KEY, JSON.stringify(this.data));
+        const serialized = JSON.stringify(this.data);
+        global.localStorage.setItem(STORAGE_KEY, serialized);
+        global.localStorage.setItem(BACKUP_STORAGE_KEY, serialized);
       } catch (err) {
         // Ignore storage quota / privacy mode errors gracefully
       }
