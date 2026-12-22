@@ -54,11 +54,35 @@
     assert.ok(MA.Progression.isLevelUnlocked(2), 'Unlock state survives localStorage reload');
 
     // Settings update
-    MA.Progression.updateSettings({ masterVolume: 0.55, soundEnabled: false });
+    MA.Progression.updateSettings({
+      masterVolume: 0.55,
+      soundEnabled: false,
+      graphicsQuality: 'low',
+      controlScheme: 'wasd',
+      moveSensitivity: 1.2,
+      touchControls: 'on'
+    });
     MA.Progression.load();
     assert.equal(MA.Progression.getSettings().masterVolume, 0.55, 'Master volume persists');
     assert.equal(MA.Progression.getSettings().soundEnabled, false, 'Sound toggle persists');
-    MA.Progression.updateSettings({ masterVolume: 0.8, soundEnabled: true });
+    assert.equal(MA.Progression.getSettings().graphicsQuality, 'low', 'Graphics quality persists');
+    assert.equal(MA.Progression.getSettings().controlScheme, 'wasd', 'Control scheme persists');
+    assert.equal(MA.Progression.getSettings().moveSensitivity, 1.2, 'Operator speed sensitivity persists');
+    assert.equal(MA.Progression.getSettings().touchControls, 'on', 'Touch controls preference persists');
+
+    // Control scheme filtering + virtual touch input
+    MA.Input.clearAll();
+    MA.Input.keysDown.add('ArrowLeft');
+    assert.ok(!MA.Input.isActionDown('left'), 'ArrowLeft ignored when controlScheme is wasd');
+    MA.Input.keysDown.add('KeyA');
+    assert.ok(MA.Input.isActionDown('left'), 'KeyA active when controlScheme is wasd');
+    MA.Input.clearAll();
+    MA.Input.setVirtualAction('right', true);
+    assert.ok(MA.Input.isActionDown('right'), 'Virtual touch action activates right movement');
+    MA.Input.clearAll();
+
+    MA.Progression.resetSettings();
+    assert.equal(MA.Progression.getSettings().graphicsQuality, 'high', 'Reset settings restores defaults');
     MA.Progression.resetProgress();
 
     // 4. UI Overlay & State Integration

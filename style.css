@@ -108,6 +108,78 @@ body {
   width: min(520px, 92%);
 }
 
+.ma-panel-scrollable {
+  max-height: calc(100vh - 60px);
+  overflow-y: auto;
+}
+
+.ma-settings-sections {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.ma-setting-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ma-setting-group h3 {
+  font-size: 14px;
+  color: var(--gold);
+  border-bottom: 1px solid rgba(240, 185, 74, 0.2);
+  padding-bottom: 4px;
+}
+
+.ma-select {
+  background: #1a0f26;
+  color: var(--steam-white);
+  border: 1px solid var(--bronze);
+  border-radius: 6px;
+  padding: 5px 8px;
+  font-size: 12px;
+  font-family: var(--font-ui);
+}
+
+.ma-touch-controls {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  pointer-events: none;
+}
+
+.ma-touch-group {
+  display: flex;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.ma-touch-btn {
+  min-width: 48px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 700;
+  opacity: 0.88;
+  touch-action: none;
+}
+
+.ma-touch-primary {
+  background: linear-gradient(180deg, #2b8ca3 0%, #195668 100%);
+  border-color: var(--cyan-glow);
+}
+
+.ma-touch-warn {
+  background: linear-gradient(180deg, #c9772c 0%, #7d4017 100%);
+  border-color: var(--gold);
+}
+
 .ma-menu-card {
   width: min(560px, 92%);
   text-align: center;
@@ -405,6 +477,10 @@ body {
 @media (max-width: 960px) {
   .ma-level-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ma-settings-sections,
+  .ma-guide-grid {
+    grid-template-columns: 1fr;
   }
   .ma-hud-pill {
     font-size: 11px;

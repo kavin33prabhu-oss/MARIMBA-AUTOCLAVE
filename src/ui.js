@@ -49,6 +49,8 @@
         host.appendChild(this.buildControlsIntro(payload && payload.levelIndex ? payload.levelIndex : 0));
       } else if (state === S.PLAYING) {
         host.appendChild(this.buildGameplayHudBar());
+        const touchBar = this.buildTouchControls();
+        if (touchBar) host.appendChild(touchBar);
       } else if (state === S.PAUSED) {
         host.appendChild(this.buildGameplayHudBar());
         host.appendChild(this.buildPauseMenu());
@@ -264,23 +266,27 @@
       wrap.className = 'ma-screen ma-panel-screen';
 
       const panel = document.createElement('div');
-      panel.className = 'ma-panel ma-panel-narrow';
+      panel.className = 'ma-panel ma-panel-scrollable';
 
       const settings = MA.Progression ? MA.Progression.getSettings() : {
         soundEnabled: true,
         musicEnabled: true,
         masterVolume: 0.8,
         musicVolume: 0.65,
-        sfxVolume: 0.85
+        sfxVolume: 0.85,
+        graphicsQuality: 'high',
+        controlScheme: 'both',
+        moveSensitivity: 1.0,
+        touchControls: 'auto'
       };
 
       const header = document.createElement('div');
       header.className = 'ma-panel-header';
-      header.innerHTML = '<h2>SETTINGS</h2><span>Audio & Controls</span>';
+      header.innerHTML = '<h2>ADVANCED SETTINGS</h2><span>Audio, Graphics &amp; Controls</span>';
       panel.appendChild(header);
 
       const body = document.createElement('div');
-      body.className = 'ma-settings-list';
+      body.className = 'ma-settings-sections';
 
       const makeToggle = (label, key) => {
         const row = document.createElement('label');
@@ -298,7 +304,7 @@
         return row;
       };
 
-      const makeSlider = (label, key) => {
+      const makeSlider = (label, key, minPct, maxPct, scale = 100) => {
         const row = document.createElement('label');
         row.className = 'ma-setting-row';
         const span = document.createElement('span');
@@ -307,15 +313,15 @@
         right.className = 'ma-slider-wrap';
         const input = document.createElement('input');
         input.type = 'range';
-        input.min = '0';
-        input.max = '100';
-        input.value = String(Math.round((settings[key] || 0) * 100));
+        input.min = String(minPct);
+        input.max = String(maxPct);
+        input.value = String(Math.round((settings[key] != null ? settings[key] : 1) * scale));
         const val = document.createElement('span');
         val.className = 'ma-slider-val';
         val.textContent = input.value + '%';
         input.addEventListener('input', () => {
           val.textContent = input.value + '%';
-          if (MA.Progression) MA.Progression.updateSettings({ [key]: Number(input.value) / 100 });
+          if (MA.Progression) MA.Progression.updateSettings({ [key]: Number(input.value) / scale });
         });
         right.appendChild(input);
         right.appendChild(val);
@@ -324,16 +330,77 @@
         return row;
       };
 
-      body.appendChild(makeToggle('Sound Effects (ON/OFF)', 'soundEnabled'));
-      body.appendChild(makeToggle('Music & Ambience (ON/OFF)', 'musicEnabled'));
-      body.appendChild(makeSlider('Master Volume', 'masterVolume'));
-      body.appendChild(makeSlider('Music Volume', 'musicVolume'));
-      body.appendChild(makeSlider('Effects Volume', 'sfxVolume'));
+      const makeSelect = (label, key, options) => {
+        const row = document.createElement('label');
+        row.className = 'ma-setting-row';
+        const span = document.createElement('span');
+        span.textContent = label;
+        const select = document.createElement('select');
+        select.className = 'ma-select';
+        for (let i = 0; i < options.length; i++) {
+          const opt = document.createElement('option');
+          opt.value = options[i].value;
+          opt.textContent = options[i].label;
+          if (settings[key] === options[i].value) opt.selected = true;
+          select.appendChild(opt);
+        }
+        select.addEventListener('change', () => {
+          if (MA.Progression) MA.Progression.updateSettings({ [key]: select.value });
+        });
+        row.appendChild(span);
+        row.appendChild(select);
+        return row;
+      };
 
+      const audioSec = document.createElement('div');
+      audioSec.className = 'ma-setting-group';
+      audioSec.innerHTML = '<h3>Audio</h3>';
+      audioSec.appendChild(makeToggle('Sound Effects (ON/OFF)', 'soundEnabled'));
+      audioSec.appendChild(makeToggle('Music & Ambience (ON/OFF)', 'musicEnabled'));
+      audioSec.appendChild(makeSlider('Master Volume', 'masterVolume', 0, 100));
+      audioSec.appendChild(makeSlider('Music Volume', 'musicVolume', 0, 100));
+      audioSec.appendChild(makeSlider('Effects Volume', 'sfxVolume', 0, 100));
+
+      const gfxCtrlSec = document.createElement('div');
+      gfxCtrlSec.className = 'ma-setting-group';
+      gfxCtrlSec.innerHTML = '<h3>Graphics &amp; Controls</h3>';
+      gfxCtrlSec.appendChild(
+        makeSelect('Graphics Quality', 'graphicsQuality', [
+          { value: 'high', label: 'High (Full Particles & DPR)' },
+          { value: 'medium', label: 'Medium (Balanced)' },
+          { value: 'low', label: 'Low (Mobile Performance)' }
+        ])
+      );
+      gfxCtrlSec.appendChild(
+        makeSelect('Keyboard Layout', 'controlScheme', [
+          { value: 'both', label: 'WASD + Arrow Keys' },
+          { value: 'wasd', label: 'WASD Only' },
+          { value: 'arrows', label: 'Arrow Keys Only' }
+        ])
+      );
+      gfxCtrlSec.appendChild(makeSlider('Operator Speed', 'moveSensitivity', 75, 135));
+      gfxCtrlSec.appendChild(
+        makeSelect('Touch / Mobile Controls', 'touchControls', [
+          { value: 'auto', label: 'Auto (Touch / Narrow Screens)' },
+          { value: 'on', label: 'Always Show On-Screen Pad' },
+          { value: 'off', label: 'Hidden' }
+        ])
+      );
+
+      body.appendChild(audioSec);
+      body.appendChild(gfxCtrlSec);
       panel.appendChild(body);
 
       const footer = document.createElement('div');
       footer.className = 'ma-panel-footer';
+      footer.appendChild(
+        this._makeButton('Reset Defaults', 'ma-btn-ghost', () => {
+          if (MA.Progression && typeof MA.Progression.resetSettings === 'function') {
+            MA.Progression.resetSettings();
+          }
+          this.renderForState(MA.GameState.STATES.SETTINGS);
+        })
+      );
       footer.appendChild(
         this._makeButton('Done', 'ma-btn-primary', () => {
           MA.GameState.transition(returnState || MA.GameState.STATES.MENU);
@@ -401,6 +468,78 @@
       panel.appendChild(footer);
       wrap.appendChild(panel);
       return wrap;
+    },
+
+    buildTouchControls() {
+      const mode =
+        MA.Progression && MA.Progression.getSettings
+          ? MA.Progression.getSettings().touchControls
+          : 'auto';
+      if (mode === 'off') return null;
+
+      const isTouchCapable =
+        (typeof global.matchMedia === 'function' && global.matchMedia('(pointer: coarse)').matches) ||
+        'ontouchstart' in global ||
+        global.innerWidth <= 960;
+
+      if (mode === 'auto' && !isTouchCapable) return null;
+
+      const bar = document.createElement('div');
+      bar.id = 'mobile-controls';
+      bar.className = 'ma-touch-controls';
+
+      const bindHold = (btn, action) => {
+        const down = (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          if (MA.Input) MA.Input.setVirtualAction(action, true);
+        };
+        const up = (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          if (MA.Input) MA.Input.setVirtualAction(action, false);
+        };
+        btn.addEventListener('pointerdown', down);
+        btn.addEventListener('pointerup', up);
+        btn.addEventListener('pointercancel', up);
+        btn.addEventListener('pointerleave', up);
+      };
+
+      const bindTap = (btn, action) => {
+        btn.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          if (MA.Input) MA.Input.triggerVirtualAction(action);
+        });
+      };
+
+      const leftGroup = document.createElement('div');
+      leftGroup.className = 'ma-touch-group';
+      const btnLeft = this._makeButton('◀', 'ma-touch-btn', () => {});
+      const btnRight = this._makeButton('▶', 'ma-touch-btn', () => {});
+      const btnUp = this._makeButton('▲', 'ma-touch-btn', () => {});
+      const btnDown = this._makeButton('▼', 'ma-touch-btn', () => {});
+      bindHold(btnLeft, 'left');
+      bindHold(btnRight, 'right');
+      bindTap(btnUp, 'up');
+      bindTap(btnDown, 'down');
+      leftGroup.appendChild(btnLeft);
+      leftGroup.appendChild(btnUp);
+      leftGroup.appendChild(btnDown);
+      leftGroup.appendChild(btnRight);
+
+      const rightGroup = document.createElement('div');
+      rightGroup.className = 'ma-touch-group';
+      const btnValve = this._makeButton('VALVE', 'ma-touch-btn ma-touch-primary', () => {});
+      const btnVent = this._makeButton('VENT', 'ma-touch-btn ma-touch-warn', () => {});
+      bindTap(btnValve, 'activate');
+      bindTap(btnVent, 'release');
+      rightGroup.appendChild(btnValve);
+      rightGroup.appendChild(btnVent);
+
+      bar.appendChild(leftGroup);
+      bar.appendChild(rightGroup);
+      return bar;
     },
 
     buildGameplayHudBar() {

@@ -210,7 +210,11 @@
         if (MA.Input.isActionDown('left')) moveDir -= 1;
         if (MA.Input.isActionDown('right')) moveDir += 1;
 
-        op.vx = moveDir * op.speed;
+        const sens =
+          MA.Progression && MA.Progression.getSettings
+            ? Number(MA.Progression.getSettings().moveSensitivity) || 1.0
+            : 1.0;
+        op.vx = moveDir * op.speed * sens;
         if (moveDir !== 0) {
           op.facing = moveDir;
           op.walkPhase += dt;

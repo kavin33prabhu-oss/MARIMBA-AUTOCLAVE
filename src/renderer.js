@@ -815,6 +815,21 @@
     scaleY: 1,
     ambientMotes: [],
     transitionAlpha: 0,
+    quality: 'high',
+    maxDpr: 2,
+    moteCount: 36,
+
+    applyQuality(quality) {
+      const q = quality === 'low' || quality === 'medium' ? quality : 'high';
+      this.quality = q;
+      this.maxDpr = q === 'low' ? 1 : q === 'medium' ? 1.5 : 2;
+      this.moteCount = q === 'low' ? 10 : q === 'medium' ? 22 : 36;
+      this.initAmbientMotes();
+      if (MA.Game && MA.Game.particles && typeof MA.Game.particles.setMaxItems === 'function') {
+        MA.Game.particles.setMaxItems(q === 'low' ? 65 : q === 'medium' ? 130 : 220);
+      }
+      this.resize();
+    },
 
     triggerTransition() {
       this.transitionAlpha = 0.85;
@@ -823,14 +838,19 @@
     init(canvas) {
       this.canvas = canvas;
       this.ctx = canvas.getContext('2d');
-      this.initAmbientMotes();
+      if (MA.Progression && typeof MA.Progression.getSettings === 'function') {
+        this.applyQuality(MA.Progression.getSettings().graphicsQuality);
+      } else {
+        this.initAmbientMotes();
+      }
       this.resize();
       global.addEventListener('resize', () => this.resize());
     },
 
     initAmbientMotes() {
       this.ambientMotes = [];
-      for (let i = 0; i < 36; i++) {
+      const count = this.moteCount || 36;
+      for (let i = 0; i < count; i++) {
         this.ambientMotes.push({
           x: Math.random() * LOGICAL_W,
           y: Math.random() * LOGICAL_H,
@@ -845,7 +865,7 @@
     resize() {
       if (!this.canvas) return;
       const rect = this.canvas.getBoundingClientRect();
-      const dpr = Math.min(global.devicePixelRatio || 1, 2);
+      const dpr = Math.min(global.devicePixelRatio || 1, this.maxDpr || 2);
       this.dpr = dpr;
       const w = Math.max(320, Math.floor(rect.width * dpr));
       const h = Math.max(180, Math.floor(rect.height * dpr));

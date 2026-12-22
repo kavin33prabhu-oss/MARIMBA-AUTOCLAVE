@@ -41,8 +41,15 @@
     createParticleSystem() {
       return {
         items: [],
+        maxItems: 220,
+        setMaxItems(maxCount) {
+          this.maxItems = Math.max(40, maxCount || 220);
+          while (this.items.length > this.maxItems) {
+            this.items.shift();
+          }
+        },
         spawn(x, y, vx, vy, radius, life, color) {
-          if (this.items.length >= 220) {
+          if (this.items.length >= this.maxItems) {
             this.items.shift();
           }
           this.items.push({

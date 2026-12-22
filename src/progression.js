@@ -15,7 +15,11 @@
       musicEnabled: true,
       masterVolume: 0.8,
       musicVolume: 0.65,
-      sfxVolume: 0.85
+      sfxVolume: 0.85,
+      graphicsQuality: 'high',
+      controlScheme: 'both',
+      moveSensitivity: 1.0,
+      touchControls: 'auto'
     }
   };
 
@@ -107,6 +111,21 @@
       if (MA.Audio && typeof MA.Audio.applySettings === 'function') {
         MA.Audio.applySettings(this.data.settings);
       }
+      if (MA.Renderer && typeof MA.Renderer.applyQuality === 'function') {
+        MA.Renderer.applyQuality(this.data.settings.graphicsQuality);
+      }
+    },
+
+    resetSettings() {
+      this.data.settings = Object.assign({}, DEFAULT_DATA.settings);
+      this.save();
+      if (MA.Audio && typeof MA.Audio.applySettings === 'function') {
+        MA.Audio.applySettings(this.data.settings);
+      }
+      if (MA.Renderer && typeof MA.Renderer.applyQuality === 'function') {
+        MA.Renderer.applyQuality(this.data.settings.graphicsQuality);
+      }
+      return this.data.settings;
     },
 
     hasSeenControls() {

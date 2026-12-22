@@ -15,6 +15,21 @@
     restart: ['KeyR']
   };
 
+  const SCHEME_KEYS = {
+    wasd: {
+      left: ['KeyA'],
+      right: ['KeyD'],
+      up: ['KeyW'],
+      down: ['KeyS']
+    },
+    arrows: {
+      left: ['ArrowLeft'],
+      right: ['ArrowRight'],
+      up: ['ArrowUp'],
+      down: ['ArrowDown']
+    }
+  };
+
   const PREVENT_DEFAULT_CODES = new Set([
     'Space',
     'ArrowUp',
@@ -26,6 +41,8 @@
   const Input = {
     keysDown: new Set(),
     justPressedCodes: new Set(),
+    virtualDown: new Set(),
+    virtualJustPressed: new Set(),
     mouse: {
       x: 640,
       y: 360,
@@ -96,8 +113,35 @@
       });
     },
 
+    _getActionCodes(action) {
+      const scheme =
+        MA.Progression && MA.Progression.getSettings
+          ? MA.Progression.getSettings().controlScheme
+          : 'both';
+      if (scheme && SCHEME_KEYS[scheme] && SCHEME_KEYS[scheme][action]) {
+        return SCHEME_KEYS[scheme][action];
+      }
+      return ACTION_KEYS[action];
+    },
+
+    setVirtualAction(action, isDown) {
+      if (isDown) {
+        if (!this.virtualDown.has(action)) {
+          this.virtualDown.add(action);
+          this.virtualJustPressed.add(action);
+        }
+      } else {
+        this.virtualDown.delete(action);
+      }
+    },
+
+    triggerVirtualAction(action) {
+      this.virtualJustPressed.add(action);
+    },
+
     isActionDown(action) {
-      const codes = ACTION_KEYS[action];
+      if (this.virtualDown.has(action)) return true;
+      const codes = this._getActionCodes(action);
       if (!codes) return false;
       for (let i = 0; i < codes.length; i++) {
         if (this.keysDown.has(codes[i])) return true;
@@ -106,7 +150,8 @@
     },
 
     wasActionPressed(action) {
-      const codes = ACTION_KEYS[action];
+      if (this.virtualJustPressed.has(action)) return true;
+      const codes = this._getActionCodes(action);
       if (!codes) return false;
       for (let i = 0; i < codes.length; i++) {
         if (this.justPressedCodes.has(codes[i])) return true;
@@ -123,12 +168,15 @@
 
     endFrame() {
       this.justPressedCodes.clear();
+      this.virtualJustPressed.clear();
       this.clickQueue.length = 0;
     },
 
     clearAll() {
       this.keysDown.clear();
       this.justPressedCodes.clear();
+      this.virtualDown.clear();
+      this.virtualJustPressed.clear();
       this.mouse.down = false;
       this.clickQueue.length = 0;
     }
