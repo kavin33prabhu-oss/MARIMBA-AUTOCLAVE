@@ -393,16 +393,61 @@ body {
   color: var(--cyan-glow);
 }
 
+.ma-lvl-badge.is-rank {
+  color: var(--success);
+}
+
 .ma-lvl-name {
   font-size: 13px;
   font-weight: 700;
   color: var(--steam-white);
-  min-height: 34px;
+  min-height: 32px;
+}
+
+.ma-lvl-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
 }
 
 .ma-lvl-diff {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #e6dcf2;
+  background: rgba(58, 36, 78, 0.7);
+}
+
+.ma-diff-easy {
+  border-color: rgba(69, 224, 138, 0.55);
+  color: #9df3c2;
+  background: rgba(24, 70, 48, 0.55);
+}
+
+.ma-diff-moderate {
+  border-color: rgba(66, 232, 245, 0.55);
+  color: #a9f4fb;
+  background: rgba(21, 58, 72, 0.55);
+}
+
+.ma-diff-hard {
+  border-color: rgba(255, 170, 43, 0.65);
+  color: #ffd38a;
+  background: rgba(78, 48, 16, 0.55);
+}
+
+.ma-diff-final {
+  border-color: rgba(255, 77, 90, 0.7);
+  color: #ffb1b8;
+  background: rgba(82, 20, 32, 0.6);
+}
+
+.ma-lvl-mech {
   font-size: 11px;
-  color: #c8b8da;
+  color: #bfb0d4;
 }
 
 .ma-lvl-score {

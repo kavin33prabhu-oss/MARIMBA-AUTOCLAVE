@@ -114,6 +114,23 @@
     MA.UI.renderForState(MA.GameState.STATES.LEVEL_SELECT);
     assert.equal(mockOverlay.querySelectorAll('.ma-level-tile').length, 10, 'Level Selection displays all 10 levels');
     assert.equal(mockOverlay.querySelectorAll('.ma-level-tile.is-unlocked').length, 1, 'Only Level 1 is unlocked initially');
+    assert.equal(mockOverlay.querySelectorAll('.ma-level-tile.is-locked').length, 9, 'Levels 2-10 show locked state initially');
+
+    // Simulate unlocking & completing levels 1..8 and verify cards reflect completion, best scores, difficulty badges
+    for (let lvl = 1; lvl <= 8; lvl++) {
+      MA.Progression.recordLevelCompletion(lvl, 1000 + lvl * 50, 'A', 20 + lvl);
+    }
+    MA.UI.renderForState(MA.GameState.STATES.LEVEL_SELECT);
+    assert.equal(mockOverlay.querySelectorAll('.ma-level-tile.is-completed').length, 8, '8 completed level cards rendered');
+    assert.ok(
+      mockOverlay.querySelector('[data-level="8"] .ma-lvl-score').textContent.indexOf('1400 pts') !== -1,
+      'Level 8 card shows best score'
+    );
+    assert.ok(
+      Boolean(mockOverlay.querySelector('[data-level="5"] .ma-diff-moderate')),
+      'Level 5 card shows difficulty badge'
+    );
+    MA.Progression.resetProgress();
 
     MA.UI.renderForState(MA.GameState.STATES.PLAYING);
     assert.ok(Boolean(mockOverlay.querySelector('#hud-score')), 'Gameplay HUD renders score pill');

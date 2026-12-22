@@ -148,11 +148,14 @@
       wrap.className = 'ma-screen ma-panel-screen';
 
       const panel = document.createElement('div');
-      panel.className = 'ma-panel ma-panel-wide';
+      panel.className = 'ma-panel ma-panel-wide ma-panel-scrollable';
+
+      const completedCount = MA.Progression ? MA.Progression.getCompletedLevelsCount() : 0;
+      const totalScore = MA.Progression ? MA.Progression.getTotalBestScore() : 0;
 
       const header = document.createElement('div');
       header.className = 'ma-panel-header';
-      header.innerHTML = '<h2>SELECT AMPHITHEATER LEVEL</h2><span>10 Progressive Stages</span>';
+      header.innerHTML = `<h2>SELECT AMPHITHEATER LEVEL</h2><span>Cleared: ${completedCount}/10 &bull; Total Best: ${totalScore} pts</span>`;
       panel.appendChild(header);
 
       const grid = document.createElement('div');
@@ -165,39 +168,64 @@
         const completed = MA.Progression ? MA.Progression.isLevelCompleted(lvl.number) : false;
         const bestScore = MA.Progression ? MA.Progression.getBestScore(lvl.number) : 0;
         const bestRank = MA.Progression ? MA.Progression.getBestRank(lvl.number) : null;
+        const bestTime = MA.Progression ? MA.Progression.getBestTime(lvl.number) : null;
 
         const tile = document.createElement('div');
         tile.className =
           'ma-level-tile ' + (unlocked ? (completed ? 'is-completed' : 'is-unlocked') : 'is-locked');
+        tile.setAttribute('data-level', String(lvl.number));
 
+        const statusIcon = completed ? '✓' : unlocked ? '▶' : '🔒';
         const topRow = document.createElement('div');
         topRow.className = 'ma-level-top';
-        topRow.innerHTML = `<span class="ma-lvl-num">LVL ${lvl.number}</span><span class="ma-lvl-badge">${
-          bestRank ? 'RANK ' + bestRank : unlocked ? 'OPEN' : 'LOCKED'
-        }</span>`;
+        topRow.innerHTML = `<span class="ma-lvl-num">${statusIcon} LVL ${lvl.number}</span><span class="ma-lvl-badge ${
+          completed ? 'is-rank' : ''
+        }">${bestRank ? 'RANK ' + bestRank : unlocked ? 'OPEN' : 'LOCKED'}</span>`;
 
         const nameEl = document.createElement('div');
         nameEl.className = 'ma-lvl-name';
         nameEl.textContent = lvl.name;
 
-        const diffEl = document.createElement('div');
-        diffEl.className = 'ma-lvl-diff';
+        const tagsRow = document.createElement('div');
+        tagsRow.className = 'ma-lvl-tags';
+        const diffEl = document.createElement('span');
+        diffEl.className = 'ma-lvl-diff ma-diff-' + (lvl.difficultyTier || 'moderate');
         diffEl.textContent = lvl.difficulty;
+        tagsRow.appendChild(diffEl);
+
+        const mechEl = document.createElement('div');
+        mechEl.className = 'ma-lvl-mech';
+        mechEl.textContent = lvl.mechanicTag || '';
 
         const scoreEl = document.createElement('div');
         scoreEl.className = 'ma-lvl-score';
-        scoreEl.textContent = completed ? `Best: ${bestScore} pts` : unlocked ? 'Ready to Play' : 'Complete previous level';
+        if (completed) {
+          scoreEl.textContent = bestTime != null ? `Best: ${bestScore} pts • ${bestTime}s` : `Best: ${bestScore} pts`;
+        } else {
+          scoreEl.textContent = unlocked ? 'Ready to Play' : `Clear LVL ${lvl.number - 1} to unlock`;
+        }
 
         tile.appendChild(topRow);
         tile.appendChild(nameEl);
-        tile.appendChild(diffEl);
+        tile.appendChild(tagsRow);
+        tile.appendChild(mechEl);
         tile.appendChild(scoreEl);
 
         if (unlocked) {
           tile.tabIndex = 0;
+          tile.setAttribute('role', 'button');
+          tile.setAttribute('aria-label', `Play Level ${lvl.number}: ${lvl.name}`);
           tile.addEventListener('click', () => {
             this.game.startLevel(lvl.number - 1);
           });
+          tile.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              this.game.startLevel(lvl.number - 1);
+            }
+          });
+        } else {
+          tile.setAttribute('aria-disabled', 'true');
         }
 
         grid.appendChild(tile);

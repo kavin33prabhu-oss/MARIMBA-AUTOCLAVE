@@ -9,6 +9,8 @@
       world: 'World 1: The Introductory Amphitheater',
       name: 'First Steam Symphony',
       difficulty: 'Very Easy',
+      difficultyTier: 'easy',
+      mechanicTag: 'Valves & Safe Zone',
       description: 'Learn valve activation and safe pressure control to sterilize your first sealed tray.'
     },
     {
@@ -16,6 +18,8 @@
       world: 'World 1: The Introductory Amphitheater',
       name: 'Twin Chamber Rhythm',
       difficulty: 'Easy',
+      difficultyTier: 'easy',
+      mechanicTag: 'Sequential Chambers',
       description: 'Manage two connected chambers sequentially without overheating either autoclave.'
     },
     {
@@ -23,6 +27,8 @@
       world: 'World 2: The Pressure Gallery',
       name: 'Pressure Pulse',
       difficulty: 'Easy to Moderate',
+      difficultyTier: 'moderate',
+      mechanicTag: 'Pressure Surges',
       description: 'Counteract rising pressure pulses and release excess steam across three sterilization stages.'
     },
     {
@@ -30,6 +36,8 @@
       world: 'World 2: The Pressure Gallery',
       name: 'The Moving Mallets',
       difficulty: 'Moderate',
+      difficultyTier: 'moderate',
+      mechanicTag: 'Swinging Mallets',
       description: 'Time your activations on shifting valve platforms while dodging swinging mechanical mallets.'
     },
     {
@@ -37,6 +45,8 @@
       world: 'World 3: The Crystal Balance Hall',
       name: 'Crystal on the Beam',
       difficulty: 'Moderate',
+      difficultyTier: 'moderate',
+      mechanicTag: 'Crystal Balance',
       description: 'Balance a fragile resonant crystal atop a tilting steam beam during sterilization.'
     },
     {
@@ -44,6 +54,8 @@
       world: 'World 3: The Crystal Balance Hall',
       name: 'Acoustic Interference',
       difficulty: 'Moderate to Hard',
+      difficultyTier: 'hard',
+      mechanicTag: 'Acoustic Dampeners',
       description: 'Read rhythmic visual cues and navigate off-beat acoustic dampeners that lock valves.'
     },
     {
@@ -51,6 +63,8 @@
       world: 'World 4: The Mechanical Storm',
       name: 'Three Node Orchestra',
       difficulty: 'Hard',
+      difficultyTier: 'hard',
+      mechanicTag: '3-Node Manifold',
       description: 'Synchronize three interconnected autoclave nodes sharing a central steam manifold.'
     },
     {
@@ -58,6 +72,8 @@
       world: 'World 4: The Mechanical Storm',
       name: 'The Rotating Pressure Vault',
       difficulty: 'Hard',
+      difficultyTier: 'hard',
+      mechanicTag: 'Rotating Platforms',
       description: 'Brave rotating platforms, moving steam pipes, pressure zones, and a fragile crystal payload.'
     },
     {
@@ -65,6 +81,8 @@
       world: 'World 5: The Grand Marimba Chamber',
       name: 'The Perfect Resonance',
       difficulty: 'Very Hard',
+      difficultyTier: 'final',
+      mechanicTag: '4-Node Resonance',
       description: 'Master a four-node network with shifting pressure zones and complex dampener rhythms.'
     },
     {
@@ -72,6 +90,8 @@
       world: 'World 5: The Grand Marimba Chamber',
       name: 'Grand Autoclave Finale',
       difficulty: 'Final Challenge',
+      difficultyTier: 'final',
+      mechanicTag: 'All Mechanics United',
       description: 'Unite every mechanic in the grand percussion amphitheater to restore the Grand Marimba.'
     }
   ];
