@@ -11,7 +11,7 @@
     activate: ['Space'],
     interact: ['KeyE'],
     release: ['KeyQ'],
-    pause: ['Escape'],
+    pause: ['Escape', 'KeyP'],
     restart: ['KeyR']
   };
 

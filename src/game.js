@@ -34,6 +34,13 @@
       if (MA.Input) {
         MA.Input.init(canvas);
       }
+      if (typeof document !== 'undefined') {
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'hidden') {
+            this.pause();
+          }
+        });
+      }
       if (MA.Progression && typeof MA.Progression.load === 'function') {
         MA.Progression.load();
       }
@@ -553,12 +560,16 @@
     },
 
     update(dt) {
+      this.handleGlobalInput();
+
+      if (MA.GameState && MA.GameState.is(MA.GameState.STATES.PAUSED)) {
+        return;
+      }
+
       this.elapsed += dt;
       if (MA.Renderer) {
         MA.Renderer.updateAmbient(dt);
       }
-
-      this.handleGlobalInput();
 
       if (MA.GameState && MA.GameState.is(MA.GameState.STATES.PLAYING)) {
         this.levelTime += dt;

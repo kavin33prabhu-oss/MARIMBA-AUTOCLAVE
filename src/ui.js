@@ -782,19 +782,50 @@
       const wrap = document.createElement('div');
       wrap.className = 'ma-screen ma-modal-backdrop';
       const panel = document.createElement('div');
-      panel.className = 'ma-panel ma-panel-narrow';
+      panel.className = 'ma-panel ma-panel-narrow ma-pause-panel';
+
+      const meta = MA.Levels ? MA.Levels.getMeta(this.game.currentLevelIndex) : { number: 1, name: 'Level 1' };
+      const curScore = this.game.gameplay && this.game.gameplay.scoring ? this.game.gameplay.scoring.score : 0;
+      const curTime = (this.game.levelTime || 0).toFixed(1);
 
       const header = document.createElement('div');
       header.className = 'ma-panel-header';
-      header.innerHTML = '<h2>PAUSED</h2><span>Amphitheater Halted</span>';
+      header.innerHTML = `<h2>PAUSED</h2><span>LVL ${meta.number}: ${meta.name}</span>`;
       panel.appendChild(header);
+
+      const summary = document.createElement('div');
+      summary.className = 'ma-pause-summary';
+      summary.innerHTML = `<span>Score: <strong>${curScore}</strong></span><span>Time: <strong>${curTime}s</strong></span>`;
+      panel.appendChild(summary);
+
+      const settings = MA.Progression ? MA.Progression.getSettings() : { soundEnabled: true, musicEnabled: true };
+      const quickAudio = document.createElement('div');
+      quickAudio.className = 'ma-pause-audio';
+      const mkQuickToggle = (label, key) => {
+        const lbl = document.createElement('label');
+        lbl.className = 'ma-setting-row';
+        const span = document.createElement('span');
+        span.textContent = label;
+        const inp = document.createElement('input');
+        inp.type = 'checkbox';
+        inp.checked = Boolean(settings[key]);
+        inp.addEventListener('change', () => {
+          if (MA.Progression) MA.Progression.updateSettings({ [key]: inp.checked });
+        });
+        lbl.appendChild(span);
+        lbl.appendChild(inp);
+        return lbl;
+      };
+      quickAudio.appendChild(mkQuickToggle('Sound Effects', 'soundEnabled'));
+      quickAudio.appendChild(mkQuickToggle('Music', 'musicEnabled'));
+      panel.appendChild(quickAudio);
 
       const btns = document.createElement('div');
       btns.className = 'ma-menu-buttons';
-      btns.appendChild(this._makeButton('Resume', 'ma-btn-primary', () => this.game.resume()));
-      btns.appendChild(this._makeButton('Restart Level', 'ma-btn-secondary', () => this.game.restartLevel()));
+      btns.appendChild(this._makeButton('Resume (ESC / P)', 'ma-btn-primary', () => this.game.resume()));
+      btns.appendChild(this._makeButton('Restart Level (R)', 'ma-btn-secondary', () => this.game.restartLevel()));
       btns.appendChild(
-        this._makeButton('Settings', 'ma-btn-secondary', () => {
+        this._makeButton('Sound & Control Settings', 'ma-btn-secondary', () => {
           this._settingsReturnState = MA.GameState.STATES.PAUSED;
           MA.GameState.transition(MA.GameState.STATES.SETTINGS);
         })

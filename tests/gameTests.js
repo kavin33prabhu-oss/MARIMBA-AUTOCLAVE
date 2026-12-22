@@ -208,6 +208,19 @@
     assert.ok(Boolean(mockOverlay.querySelector('#hud-score')), 'Gameplay HUD renders score pill');
     assert.ok(Boolean(mockOverlay.querySelector('#hud-timer')), 'Gameplay HUD renders timer pill');
 
+    // Pause freezes gameplay time and renders pause overlay
+    MA.Game.setupLevelState(0);
+    MA.Game.levelTime = 12.5;
+    MA.GameState.transition(MA.GameState.STATES.PLAYING);
+    MA.Game.pause();
+    assert.ok(MA.GameState.is(MA.GameState.STATES.PAUSED), 'Game transitions to PAUSED');
+    MA.Game.update(0.5);
+    assert.equal(MA.Game.levelTime, 12.5, 'Paused state freezes levelTime completely');
+    MA.UI.renderForState(MA.GameState.STATES.PAUSED);
+    assert.ok(Boolean(mockOverlay.querySelector('.ma-pause-panel')), 'Pause menu overlay renders');
+    MA.Game.resume();
+    assert.ok(MA.GameState.is(MA.GameState.STATES.PLAYING), 'Game resumes to PLAYING');
+
     MA.UI.renderForState(MA.GameState.STATES.GRAND_VICTORY, {
       score: 9999,
       levelScore: 1500,
