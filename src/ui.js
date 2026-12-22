@@ -35,7 +35,9 @@
       const S = MA.GameState.STATES;
       host.innerHTML = '';
 
-      if (state === S.MENU) {
+      if (state === S.LOADING) {
+        host.appendChild(this.buildLoadingScreen(payload || {}));
+      } else if (state === S.MENU) {
         host.appendChild(this.buildMainMenu());
       } else if (state === S.LEVEL_SELECT) {
         host.appendChild(this.buildLevelSelect());
@@ -82,6 +84,35 @@
         onClick(e);
       });
       return btn;
+    },
+
+    buildLoadingScreen(data) {
+      const wrap = document.createElement('div');
+      wrap.className = 'ma-screen ma-menu-screen';
+      const card = document.createElement('div');
+      card.className = 'ma-menu-card ma-loading-card';
+      const pct = Math.max(0, Math.min(100, Math.round(data.progress || 0)));
+      card.innerHTML = `
+        <div class="ma-eyebrow">PROJECT G1607 • INITIALIZING</div>
+        <h1 class="ma-title">MARIMBA AUTOCLAVE</h1>
+        <div class="ma-load-status" id="ma-load-status">${data.status || 'Preparing amphitheater...'}</div>
+        <div class="ma-load-bar-bg">
+          <div class="ma-load-bar-fill" id="ma-load-bar-fill" style="width:${pct}%"></div>
+        </div>
+        <div class="ma-load-pct" id="ma-load-pct">${pct}%</div>
+      `;
+      wrap.appendChild(card);
+      return wrap;
+    },
+
+    updateLoadingProgress(pct, statusText) {
+      const bar = document.getElementById('ma-load-bar-fill');
+      const pctEl = document.getElementById('ma-load-pct');
+      const statusEl = document.getElementById('ma-load-status');
+      const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+      if (bar) bar.style.width = clamped + '%';
+      if (pctEl) pctEl.textContent = clamped + '%';
+      if (statusEl && statusText) statusEl.textContent = statusText;
     },
 
     buildMainMenu() {

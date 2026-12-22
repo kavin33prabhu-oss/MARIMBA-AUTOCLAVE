@@ -4,6 +4,7 @@
   const MA = (global.MA = global.MA || {});
 
   const STATES = {
+    LOADING: 'LOADING',
     MENU: 'MENU',
     LEVEL_SELECT: 'LEVEL_SELECT',
     HOW_TO_PLAY: 'HOW_TO_PLAY',

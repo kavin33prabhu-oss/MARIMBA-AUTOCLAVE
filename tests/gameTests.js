@@ -172,6 +172,10 @@
     mockCanvas.height = 720;
     const mockOverlay = document.createElement('div');
     MA.UI.init(mockOverlay, MA.Game);
+    MA.UI.renderForState(MA.GameState.STATES.LOADING, { progress: 60, status: 'Loading Levels...' });
+    assert.ok(Boolean(mockOverlay.querySelector('.ma-loading-card')), 'Loading screen renders progress card');
+    assert.equal(mockOverlay.querySelector('#ma-load-pct').textContent, '60%', 'Loading screen shows real percentage');
+
     MA.UI.renderForState(MA.GameState.STATES.MENU);
     assert.ok(Boolean(mockOverlay.querySelector('.ma-title')), 'Main Menu renders MARIMBA AUTOCLAVE title');
     assert.equal(mockOverlay.querySelectorAll('.ma-btn').length, 6, 'Main Menu renders all 6 navigation buttons');

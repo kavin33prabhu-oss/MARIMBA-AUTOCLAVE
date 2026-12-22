@@ -49,7 +49,7 @@
             const S = MA.GameState.STATES;
             if (next === S.PLAYING) {
               MA.Audio.setMusicMode('ambience');
-            } else if (next === S.PAUSED) {
+            } else if (next === S.PAUSED || next === S.LOADING) {
               MA.Audio.setMusicMode('none');
             } else {
               MA.Audio.setMusicMode('menu');
@@ -59,10 +59,58 @@
             MA.UI.onStateChange(next, prev, payload);
           }
         });
-        MA.GameState.transition(MA.GameState.STATES.MENU, { initial: true });
+
+        this.runBootSequence();
       }
 
       this.startLoop();
+    },
+
+    runBootSequence() {
+      const steps = [
+        { label: 'Verifying Canvas Renderer...', check: () => Boolean(MA.Renderer && MA.Renderer.ctx) },
+        { label: 'Loading Saved Progression...', check: () => Boolean(MA.Progression) },
+        { label: 'Initializing Web Audio Synthesizer...', check: () => Boolean(MA.Audio) },
+        { label: 'Validating 10 Amphitheater Levels...', check: () => Boolean(MA.Levels && MA.Levels.getAll().length === 10) },
+        { label: 'Preparing Physics & Autoclave Systems...', check: () => Boolean(MA.Physics && MA.PressureSystem && MA.CrystalBalance) }
+      ];
+
+      MA.GameState.transition(MA.GameState.STATES.LOADING, { progress: 0, status: 'Initializing engine...' });
+      let idx = 0;
+      const warnings = [];
+
+      const stepNext = () => {
+        if (idx >= steps.length) {
+          if (MA.UI && typeof MA.UI.updateLoadingProgress === 'function') {
+            MA.UI.updateLoadingProgress(100, warnings.length ? 'Ready (with fallback audio)' : 'Amphitheater Ready!');
+          }
+          global.setTimeout(() => {
+            if (MA.GameState.is(MA.GameState.STATES.LOADING)) {
+              MA.GameState.transition(MA.GameState.STATES.MENU, { initial: true });
+            }
+          }, 120);
+          return;
+        }
+
+        const s = steps[idx];
+        let ok = false;
+        try {
+          ok = Boolean(s.check());
+        } catch (err) {
+          ok = false;
+        }
+        if (!ok) {
+          warnings.push(s.label);
+        }
+        idx += 1;
+        const pct = (idx / steps.length) * 100;
+        if (MA.UI && typeof MA.UI.updateLoadingProgress === 'function') {
+          MA.UI.updateLoadingProgress(pct, s.label);
+        }
+        global.setTimeout(stepNext, 45);
+      };
+
+      stepNext();
     },
 
     setupLevelState(levelIndex) {
