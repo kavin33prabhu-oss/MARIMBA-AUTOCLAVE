@@ -234,6 +234,14 @@
     localStorage.removeItem('marimba_autoclave_save_v1_backup');
     MA.Progression.load();
     assert.equal(MA.Progression.data.unlockedLevel, 1, 'Missing save data initializes safely to Level 1');
+
+    // Restart resets levelTime and level state cleanly
+    MA.Game.startLevel(0, { skipIntro: true });
+    MA.Game.levelTime = 33.3;
+    MA.Game.restartLevel();
+    assert.equal(MA.Game.levelTime, 0, 'Restarting level resets levelTime to 0');
+    assert.ok(MA.Game.restartedThisAttempt, 'Restarting level marks restartedThisAttempt');
+
     MA.Progression.resetProgress();
 
     MA.UI.renderForState(MA.GameState.STATES.GRAND_VICTORY, {
