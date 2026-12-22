@@ -293,6 +293,9 @@
           op.facing = moveDir;
           op.walkPhase += dt;
         }
+        if (op.strikeTimer > 0) {
+          op.strikeTimer = Math.max(0, op.strikeTimer - dt);
+        }
         op.x = MA.Physics.clamp(op.x + op.vx * dt, 90, 1190);
 
         if (MA.Input.wasActionPressed('up')) op.selectedTier = 'upper';
@@ -309,7 +312,8 @@
           if (MA.Input.wasActionPressed('activate') || MA.Input.wasActionPressed('interact')) {
             const targetValve = gp.valves[op.selectedValveIndex];
             if (targetValve) {
-              AE.ValveSystem.toggleValve(targetValve, gp.particles);
+              const tRes = AE.ValveSystem.toggleValve(targetValve, gp.particles);
+              if (tRes.toggled) op.strikeTimer = 0.25;
               op.selectedChamberIndex = targetValve.chamberIndex;
             }
           }
@@ -528,6 +532,10 @@
       }
       if (MA.Audio && typeof MA.Audio.playVictory === 'function') {
         MA.Audio.playVictory();
+      }
+      if (gp.particles) {
+        gp.particles.spawnSteamBurst(420, 260, 16, 'rgba(255, 224, 138, 0.9)');
+        gp.particles.spawnSteamBurst(860, 260, 16, 'rgba(66, 232, 245, 0.9)');
       }
       if (MA.Input) MA.Input.clearAll();
 

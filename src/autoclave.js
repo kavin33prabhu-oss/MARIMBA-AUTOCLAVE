@@ -226,6 +226,7 @@
       damage: 0,
       maxDamage: 100,
       invulnTimer: 0,
+      strikeTimer: 0,
       walkPhase: 0
     };
   }

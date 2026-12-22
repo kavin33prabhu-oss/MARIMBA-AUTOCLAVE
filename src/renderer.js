@@ -271,9 +271,22 @@
 
       // Glow aura
       ctx.beginPath();
-      ctx.arc(0, 0, 26, 0, Math.PI * 2);
-      ctx.fillStyle = crystal.warningActive ? 'rgba(255, 77, 90, 0.26)' : 'rgba(66, 232, 245, 0.24)';
+      ctx.arc(0, 0, 28 + Math.sin(time * 4) * 3, 0, Math.PI * 2);
+      ctx.fillStyle = crystal.warningActive ? 'rgba(255, 77, 90, 0.28)' : 'rgba(66, 232, 245, 0.26)';
       ctx.fill();
+
+      // Orbiting crystal sparkle glints (skipped on low quality for mobile perf)
+      if (Renderer.quality !== 'low') {
+        for (let g = 0; g < 3; g++) {
+          const ga = time * 2.2 + (g * Math.PI * 2) / 3;
+          const gx = Math.cos(ga) * 23;
+          const gy = Math.sin(ga) * 14;
+          ctx.beginPath();
+          ctx.arc(gx, gy, 2.2, 0, Math.PI * 2);
+          ctx.fillStyle = crystal.warningActive ? COLORS.goldBright : '#d9fdff';
+          ctx.fill();
+        }
+      }
 
       // Crystal diamond polygon
       ctx.beginPath();
@@ -711,17 +724,22 @@
       ctx.fillStyle = COLORS.cyan;
       ctx.fill();
 
-      // Mallet held in hand
+      // Mallet held in hand (swings forward on valve activation)
+      const strikeOffset = op.strikeTimer > 0 ? Math.sin((op.strikeTimer / 0.25) * Math.PI) * 0.65 : 0;
+      ctx.save();
+      ctx.translate(op.facing * 12, 4);
+      ctx.rotate(op.facing * strikeOffset);
       ctx.strokeStyle = COLORS.goldBright;
       ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.moveTo(op.facing * 12, 4);
-      ctx.lineTo(op.facing * 24, -14);
+      ctx.moveTo(0, 0);
+      ctx.lineTo(op.facing * 12, -18);
       ctx.stroke();
       ctx.beginPath();
-      ctx.arc(op.facing * 24, -16, 5, 0, Math.PI * 2);
-      ctx.fillStyle = COLORS.gold;
+      ctx.arc(op.facing * 12, -20, 5, 0, Math.PI * 2);
+      ctx.fillStyle = op.strikeTimer > 0 ? COLORS.cyan : COLORS.gold;
       ctx.fill();
+      ctx.restore();
 
       ctx.restore();
     },
